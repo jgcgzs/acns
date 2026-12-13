@@ -27,8 +27,10 @@
         var data = {};
         try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text || '服务返回异常' }; }
         if (!res.ok) {
-          var err = new Error(data.error || ('请求失败（' + res.status + '）'));
+          var busy = res.status === 429 || res.status >= 500;
+          var err = new Error(busy ? '服务器繁忙，请稍后重试' : (data.error || ('请求失败（' + res.status + '）')));
           err.status = res.status;
+          err.busy = busy;
           err.data = data;
           throw err;
         }

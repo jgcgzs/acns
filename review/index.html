@@ -136,6 +136,7 @@
       <button class="btn" id="clearSearch">清空</button>
     </div>
     <div id="searchResults" class="search-results hidden"></div>
+    <div id="netStatus" class="hint" style="display:none;color:#c9b98f;margin:-4px 0 12px;">服务器繁忙，正在重试…</div>
 
     <div class="stats" id="stats"></div>
 
@@ -216,6 +217,7 @@
   <div class="toast" id="toast"></div>
 
   <script src="../config.js"></script>
+  <script src="../assets/js/data-api.js"></script>
   <script>
     (function () {
       'use strict';
@@ -226,6 +228,13 @@
       var allMembers = [];
 
       function $(id) { return document.getElementById(id); }
+      window.addEventListener('acns:busy', function () {
+        var el = $('netStatus');
+        if (!el) return;
+        el.style.display = '';
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.style.display = 'none'; }, 4000);
+      });
       function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function fmt(ts) { if (!ts) return ''; var d = new Date(ts); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
       function toast(text) { var el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2600); }
@@ -242,7 +251,13 @@
         return fetch((API || '') + path, Object.assign({}, options, { headers: headers, credentials: 'same-origin' })).then(function (res) {
           return res.text().then(function (text) {
             var d = {}; try { d = text ? JSON.parse(text) : {}; } catch (e) { d = { error: text || '服务返回异常' }; }
-            if (!res.ok) { var err = new Error(d.error || ('HTTP ' + res.status)); err.status = res.status; throw err; }
+            if (!res.ok) {
+              var busy = res.status === 429 || res.status >= 500;
+              var err = new Error(busy ? '服务器繁忙，请稍后重试' : (d.error || ('HTTP ' + res.status)));
+              err.status = res.status;
+              err.busy = busy;
+              throw err;
+            }
             return d;
           });
         });

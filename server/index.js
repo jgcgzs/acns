@@ -467,6 +467,8 @@ function resolveMemberByEmail(email) {
 }
 
 function safeJson(res, status, body) {
+  if (status === 429) res.set('Retry-After', '5');
+  if (status >= 500) body = { ...body, error: body?.error || '服务器繁忙，请稍后重试' };
   res.status(status).set('Cache-Control', 'no-store').json(body);
 }
 
