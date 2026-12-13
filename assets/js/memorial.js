@@ -111,7 +111,7 @@
       var foot = document.createElement('div');
       foot.id = 'acnsMemorialFoot';
       foot.className = 'acns-memorial-foot';
-      foot.innerHTML = '<div>1937.12.13 — 2026.12.13</div><div><b>铭记历史　缅怀先烈　珍爱和平　开创未来</b></div><div>极光创工作室 · 国家公祭日版</div>';
+      foot.innerHTML = '<div>1937.12.13 — 2026.12.13</div><div><b>铭记历史　缅怀先烈　珍爱和平　开创未来</b></div><div>极光创工作室 · 国家公祭日版</div><div class="acns-foot-links"><a href="https://jgcgzs.github.io/acns/review/">审核站</a></div>';
       document.body.appendChild(foot);
     }
 

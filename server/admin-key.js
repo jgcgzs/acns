@@ -28,7 +28,7 @@ function writeKeyFile(key) {
     '极光创工作室 · 国家公祭日版',
     '管理员审核密钥（请勿外传）',
     '========================================',
-    `审核网站：${config.PUBLIC_ORIGIN}/review/`,
+    `审核网站：${config.REVIEW_URL}`,
     `管理员密钥：${key}`,
     `生成时间：${new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}`,
     '========================================',

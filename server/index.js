@@ -113,7 +113,7 @@ function writeAdminKeyFile(key) {
       '极光创工作室 · 国家公祭日版',
       '管理员审核密钥（请勿外传）',
       '========================================',
-      `审核网站：${config.PUBLIC_ORIGIN}/review/`,
+      `审核网站：${config.REVIEW_URL}`,
       `管理员密钥：${key}`,
       `生成时间：${new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}`,
       '========================================',
@@ -520,7 +520,7 @@ app.get('/api/me', (req, res) => {
       { key: 'publish', label: '发布作品动态', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
     ],
     stats: { total: myPosts.length, pending, approved, rejected },
-    posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map(publicPost),
+    posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, false, req)),
   });
 });
 
@@ -528,13 +528,30 @@ app.get('/api/me', (req, res) => {
 /* 投稿                                                                */
 /* ------------------------------------------------------------------ */
 
-function publicPost(post, includeContent) {
+function requestOrigin(req) {
+  if (!req) return '';
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = req.get('host') || '';
+  return host ? `${proto}://${host}` : '';
+}
+
+function absoluteUploads(req, value) {
+  if (!value || typeof value !== 'string') return value;
+  const origin = requestOrigin(req);
+  if (!origin) return value;
+  let out = value;
+  if (out.startsWith('/uploads/')) out = origin + out;
+  out = out.replace(/(["'(])\/uploads\//g, '$1' + origin + '/uploads/');
+  return out;
+}
+
+function publicPost(post, includeContent, req) {
   const out = {
     id: post.id,
     kind: post.kind,
     title: post.title,
     category: post.category,
-    cover: post.cover || '',
+    cover: absoluteUploads(req, post.cover || ''),
     link: post.link || '',
     status: post.status,
     author: post.author,
@@ -543,7 +560,7 @@ function publicPost(post, includeContent) {
     reviewedAt: post.reviewedAt || null,
     reviewNote: post.reviewNote || '',
   };
-  if (includeContent || post.status === 'approved') out.content = post.content;
+  if (includeContent || post.status === 'approved') out.content = absoluteUploads(req, post.content);
   return out;
 }
 
@@ -597,7 +614,7 @@ app.post('/api/posts', requireMember, (req, res) => {
   };
   db.posts.push(post);
   saveDb();
-  res.status(201).json({ ok: true, post: publicPost(post, true), message: '已提交审核，审核通过后展示' });
+  res.status(201).json({ ok: true, post: publicPost(post, true, req), message: '已提交审核，审核通过后展示' });
 });
 
 app.get('/api/posts', (req, res) => {
@@ -605,7 +622,7 @@ app.get('/api/posts', (req, res) => {
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
   let list = db.posts.filter((p) => p.status === 'approved');
   if (kind === 'work' || kind === 'dynamic') list = list.filter((p) => p.kind === kind);
-  list = list.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit).map((p) => publicPost(p));
+  list = list.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit).map((p) => publicPost(p, false, req));
   res.json({ posts: list });
 });
 
@@ -619,7 +636,7 @@ app.get('/api/posts/:id', (req, res) => {
   if (post.status !== 'approved' && !admin && (!session || session.member !== post.author)) {
     return safeJson(res, 404, { error: '文章不存在或尚未通过审核' });
   }
-  res.json({ post: publicPost(post, true) });
+  res.json({ post: publicPost(post, true, req) });
 });
 
 /* ------------------------------------------------------------------ */
@@ -687,7 +704,7 @@ app.get('/api/review/posts', requireAdmin, (req, res) => {
   const status = String(req.query.status || 'pending');
   let list = db.posts;
   if (status !== 'all') list = list.filter((p) => p.status === status);
-  list = list.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, true));
+  list = list.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, true, req));
   res.json({ posts: list });
 });
 
@@ -702,7 +719,7 @@ app.post('/api/review/posts/:id', requireAdmin, (req, res) => {
   post.reviewedAt = nowMs();
   post.reviewedBy = 'admin';
   saveDb();
-  res.json({ ok: true, post: publicPost(post, true) });
+  res.json({ ok: true, post: publicPost(post, true, req) });
 });
 
 app.get('/api/review/messages', requireAdmin, (req, res) => {

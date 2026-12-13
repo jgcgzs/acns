@@ -601,3 +601,7 @@ p, span, li, div { border-color: var(--line); }
   border: 1px solid #3a3a3e !important;
 }
 .search-bar .search-btn:hover, .search-btn:hover { background: #222225 !important; border-color: #77736b !important; }
+
+.acns-memorial-foot .acns-foot-links { margin-top: 10px; }
+.acns-memorial-foot .acns-foot-links a { color: #6f6b63; text-decoration: none; border-bottom: 1px solid #333336; letter-spacing: .18em; }
+.acns-memorial-foot .acns-foot-links a:hover { color: #d8d2c4; border-color: #77736b; }

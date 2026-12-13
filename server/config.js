@@ -120,6 +120,7 @@ module.exports = {
   CODE_TTL_SECONDS: int(env.CODE_TTL_SECONDS, 600),
   SITE_NAME: '极光创工作室',
   MEMORIAL_YEAR: 2026,
+  REVIEW_URL: env.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/',
   ALLOWED_ORIGINS: (env.ALLOWED_ORIGINS || 'https://jgcgzs.github.io,http://127.0.0.1:8787,http://localhost:8787,http://192.168.0.108:8787')
     .split(',')
     .map((s) => s.trim())
