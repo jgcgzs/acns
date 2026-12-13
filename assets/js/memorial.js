@@ -253,10 +253,6 @@
   function sendCode() {
     var email = document.getElementById('acnsEmail').value.trim().toLowerCase();
     var btn = document.getElementById('acnsSendCode');
-    if (/\.github\.io$/i.test(location.hostname)) {
-      setMsg('acnsLoginMsg1', '当前是静态展示页，登录、投稿与审核请通过工作室服务器访问。');
-      return;
-    }
     if (!/^\d{5,12}@qq\.com$/.test(email)) { setMsg('acnsLoginMsg1', '请填写正确的 QQ 邮箱，例如 123456@qq.com'); return; }
     btn.disabled = true;
     btn.textContent = '发送中…';
