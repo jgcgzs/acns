@@ -330,6 +330,31 @@
     });
   }
 
+  function applySiteName() {
+    var path = location.pathname.replace(/\/index\.html$/, '/');
+    var title = document.title.replace(/\s*·\s*国家公祭日版/g, '');
+    if (MEMORIAL) {
+      if (!/国家公祭日版/.test(title)) title += ' · 国家公祭日版';
+    } else if (/\/blog\/post\//.test(path)) {
+      title = title.replace(/\s*·\s*国家公祭日版/g, '');
+    } else if (/\/blog\//.test(path)) {
+      title = '极创博客 · 极光创工作室';
+    } else if (/\/map\//.test(path)) {
+      title = '地图库 - 极光创工作室';
+    } else if (/\/Management\/member\//.test(path)) {
+      title = '成员档案 · 极光创工作室';
+    } else if (/\/Management\//.test(path)) {
+      title = '管理层成员公示 - 极光创工作室';
+    } else if (/\/review\//.test(path)) {
+      title = '管理后台 · 极光创工作室';
+    } else {
+      title = '极光创工作室';
+    }
+    document.title = title;
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.content = desc.content.replace(/国家公祭日版/g, '').replace(/\s+$/, '');
+  }
+
   function blockScreen(message) {
     if (document.getElementById('acnsBlocked')) return;
     var el = document.createElement('div');
@@ -625,6 +650,7 @@
   /* 启动                                                                */
   /* ------------------------------------------------------------------ */
   function boot() {
+    applySiteName();
     mountChrome();
     buildModals();
     if (MEMORIAL && isHomePage()) renderHome();
