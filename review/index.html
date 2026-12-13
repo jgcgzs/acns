@@ -508,7 +508,7 @@
           '<button class="btn dark" id="emSave">保存成员档案</button><div class="hint" id="emMsg" style="margin-top:8px;"></div>'
         ].join(''));
         $('emSave').addEventListener('click', function () {
-          api('/api/review/members/' + encodeURIComponent(m.name), { method: 'POST', body: JSON.stringify({ id: $('emId').value, qq: $('emQQ').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
+          api('/api/review/member', { method: 'POST', body: JSON.stringify({ name: m.name, id: $('emId').value, qq: $('emQQ').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
             .then(function () { toast('成员档案已保存'); closeModal(); loadAll(); }).catch(function (err) { $('emMsg').textContent = err.message; });
         });
       }

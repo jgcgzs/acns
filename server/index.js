@@ -1070,8 +1070,7 @@ app.get('/api/review/members', requireAdmin, (req, res) => {
   res.json({ members: list, bindings: db.bindings });
 });
 
-app.post('/api/review/members/:name', requireAdmin, (req, res) => {
-  const name = String(req.params.name);
+function updateMember(req, res, name) {
   const member = memberByName.get(name);
   if (!member) return safeJson(res, 404, { error: '成员不存在' });
   const body = req.body || {};
@@ -1120,6 +1119,14 @@ app.post('/api/review/members/:name', requireAdmin, (req, res) => {
     saveDb();
   }
   res.json({ ok: true, member: publicAdminMember(member) });
+}
+
+app.post('/api/review/members/:name', requireAdmin, (req, res) => {
+  updateMember(req, res, String(req.params.name));
+});
+
+app.post('/api/review/member', requireAdmin, (req, res) => {
+  updateMember(req, res, String(req.body?.name || ''));
 });
 
 /* ---------------- 内容管理 ---------------- */
