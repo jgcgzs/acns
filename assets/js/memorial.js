@@ -374,7 +374,7 @@
       var displayName = m ? m.name : (u.name || '用户');
       var roleLine = m
         ? esc(m.role || '成员') + ' · ' + esc((m.groups || []).join(' / ') || '未分组') + ' · 编号 ' + esc(m.id || '未录入')
-        : '普通用户 · QQ ' + esc(u.qqMasked || '') + ' · ' + esc(u.status === 'blocked' ? '已拉黑' : '正常');
+        : '普通用户 · ' + esc(u.emailMasked || u.email || '') + ' · ' + esc(u.status === 'blocked' ? '已拉黑' : '正常');
       var tags = m
         ? '<span>QQ ' + esc(m.qqMasked) + '</span><span>' + esc(m.minid ? '迷你号 ' + m.minid : '迷你号未录入') + '</span>'
         : '<span>' + esc(u.emailMasked || '') + '</span><span>管理员可转为成员</span>';
