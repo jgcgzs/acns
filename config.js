@@ -7,7 +7,7 @@
  */
 (function () {
   var localHosts = /^(localhost|127\.0\.0\.1|192\.168\.0\.108)$/;
-  var server = 'https://digital-careers-penguin-disposition.trycloudflare.com';
+  var server = 'https://detail-beyond-bizarre-dom.trycloudflare.com';
   var memorialEnd = new Date('2026-12-13T23:59:00+08:00').getTime();
   var forceNormal = /[?&]normal=1/.test(location.search);
   window.ACNS_CONFIG = {
