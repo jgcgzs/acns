@@ -84,6 +84,20 @@ const membersData = loadJson(MEMBERS_FILE, { members: [] });
 const members = Array.isArray(membersData.members) ? membersData.members : [];
 const memberByName = new Map(members.map((m) => [m.name, m]));
 
+// 地图库 / 成员库 / 动态库：已从 GitHub Issues 迁移到服务器，不再由页面直连 GitHub
+const CONTENT_FILE = fs.existsSync(path.join(DATA, 'content.json'))
+  ? path.join(DATA, 'content.json')
+  : path.join(config.ROOT, 'data', 'content.json');
+const contentData = loadJson(CONTENT_FILE, { members: [], maps: [], blogs: [] });
+const content = {
+  members: Array.isArray(contentData.members) ? contentData.members : [],
+  maps: Array.isArray(contentData.maps) ? contentData.maps : [],
+  blogs: Array.isArray(contentData.blogs) ? contentData.blogs : [],
+};
+if (!content.members.length && !content.maps.length && !content.blogs.length) {
+  console.warn('[data] 未找到 data/content.json，请先运行 npm run seed 迁移数据');
+}
+
 /* ------------------------------------------------------------------ */
 /* 管理员密钥                                                          */
 /* ------------------------------------------------------------------ */
@@ -317,6 +331,23 @@ app.use((req, res, next) => {
   next();
 });
 
+// GitHub Pages 静态站跨域访问服务器数据/登录接口
+const ALLOWED_ORIGINS = new Set(config.ALLOWED_ORIGINS);
+app.use((req, res, next) => {
+  const origin = req.headers.origin || '';
+  const allowed = origin && (ALLOWED_ORIGINS.has(origin) || /^https:\/\/[a-z0-9-]+\.github\.io$/i.test(origin));
+  if (allowed) {
+    res.set('Access-Control-Allow-Origin', origin);
+    res.set('Vary', 'Origin');
+    res.set('Access-Control-Allow-Credentials', 'true');
+    res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.set('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(allowed ? 204 : 403);
+  next();
+});
+
 app.use(express.json({ limit: '8mb' }));
 
 // 禁止直接访问服务端与数据文件
@@ -349,6 +380,31 @@ app.get('/api/config', (req, res) => {
 
 app.get('/api/members', (req, res) => {
   res.json({ members: members.map(publicMember) });
+});
+
+// 地图库 / 成员库 / 动态库（服务器数据）
+function contentList(type) {
+  if (type === 'members' || type === 'member') return content.members;
+  if (type === 'maps' || type === 'map') return content.maps;
+  if (type === 'blogs' || type === 'blog') return content.blogs;
+  return null;
+}
+
+app.get('/api/issues/:type', (req, res) => {
+  const list = contentList(String(req.params.type));
+  if (!list) return safeJson(res, 404, { error: '数据类型不存在' });
+  res.set('Cache-Control', 'public, max-age=120');
+  res.json(list);
+});
+
+app.get('/api/issues/:type/:number', (req, res) => {
+  const list = contentList(String(req.params.type));
+  if (!list) return safeJson(res, 404, { error: '数据类型不存在' });
+  const number = Number.parseInt(req.params.number, 10);
+  const issue = list.find((item) => Number(item.number) === number);
+  if (!issue) return safeJson(res, 404, { error: '记录不存在' });
+  res.set('Cache-Control', 'public, max-age=300');
+  res.json(issue);
 });
 
 /* ------------------------------------------------------------------ */

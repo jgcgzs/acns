@@ -1007,6 +1007,7 @@
 <!-- acns:memorial -->
 <link rel="stylesheet" href="../assets/css/memorial.css">
 <script src="../config.js"></script>
+<script src="../assets/js/data-api.js"></script>
 </head>
 <body>
 
@@ -1023,7 +1024,7 @@
                 <li><a href="./" class="active">地图库</a></li>
                 <li><a href="../blog/">极创博客</a></li>
                 <li><a href="../Management/">管理层成员公示</a></li>
-                <li><a href="../Management/member.html">成员档案</a></li>
+                <li><a href="../Management/member/">成员档案</a></li>
             </ul>
         </div>
     </header>
@@ -1908,12 +1909,9 @@
 
                 var REPO_OWNER = 'jgcgzs',
                     REPO_NAME = 'acns';
-                var mapApi = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME +
-                    '/issues?labels=map&state=open&sort=created&direction=desc&per_page=100';
-                var memberApi = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME +
-                    '/issues?labels=member&state=open&sort=created&direction=desc&per_page=100';
-                var blogApi = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME +
-                    '/issues?labels=blog&state=open&sort=created&direction=desc&per_page=100';
+                var mapApi = window.ACNS_DATA.issuesUrl('maps');
+                var memberApi = window.ACNS_DATA.issuesUrl('members');
+                var blogApi = window.ACNS_DATA.issuesUrl('blogs');
 
                 Promise.all([
                     fetch(mapApi).then(function(r) { return r.ok ? r.json() : []; }),

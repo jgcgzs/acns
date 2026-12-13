@@ -265,7 +265,7 @@
             var coverHtml = (item.cover && item.cover.trim().startsWith('http')) ?
                 '<img class="work-cover" src="' + item.cover.trim() + '" alt="' + item.title + '" loading="lazy" onerror="this.style.display=\'none\'">' :
                 '<div class="work-cover placeholder"></div>';
-            var link = siteRoot + (isMap ? 'map/?id=' : 'blog/post.html?id=') + item.id;
+            var link = siteRoot + (isMap ? 'map/?id=' : 'blog/post/?id=') + item.id;
             var meta = isMap ? (item.tag ? item.tag + '  ' + item.date : item.date) : item.category + '  ' + item.date;
             var pinnedLabel = item.pinned ? '<span class="pinned">置顶</span>' : '';
             return '<div class="work-card" onclick="location.href=\'' + link + '\'">' +

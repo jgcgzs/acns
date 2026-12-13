@@ -1,10 +1,14 @@
 node_modules/
 .env
 .env.local
+data/content.json
+data/members.json
 data/db.json
 data/db.json.tmp
 data/admin.json
+data/.session-secret
 data/uploads/
 _shots/
+_tunnel.log
 *.log
 .DS_Store

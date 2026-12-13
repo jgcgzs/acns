@@ -367,7 +367,7 @@
         '<div class="acns-stats"><div class="s"><b>' + (data.stats.total || 0) + '</b><span>全部投稿</span></div><div class="s"><b>' + (data.stats.pending || 0) + '</b><span>待审核</span></div><div class="s"><b>' + (data.stats.approved || 0) + '</b><span>已发布</span></div><div class="s"><b>' + (data.stats.rejected || 0) + '</b><span>未通过</span></div></div>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的任务</div><ul class="acns-task-list">' + tasks + '</ul>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的投稿</div><div class="acns-my-posts">' + posts + '</div>',
-        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布作品动态</button><a class="acns-btn ghost" href="' + new URL('Management/member.html', ROOT).href + '" style="text-decoration:none;">查看成员档案</a><button class="acns-btn ghost" id="acnsLogout">退出登录</button></div>'
+        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布作品动态</button><a class="acns-btn ghost" href="' + new URL('Management/member/', ROOT).href + '" style="text-decoration:none;">查看成员档案</a><button class="acns-btn ghost" id="acnsLogout">退出登录</button></div>'
       ].join('');
       document.getElementById('acnsAccountPublish').addEventListener('click', function () { closeModal(); openComposer(); });
       document.getElementById('acnsLogout').addEventListener('click', logout);
@@ -453,7 +453,7 @@
       '<div class="mh-num"><div class="n">6周</div><div class="l">持续屠杀</div></div>',
       '<div class="mh-num"><div class="n">89年</div><div class="l">1937 — 2026</div></div>',
       '</div>',
-      '<div class="hero-actions"><a class="btn-primary" href="#memorial">在线公祭</a><a class="btn-outline" href="' + new URL('blog/', ROOT).href + '">进入博客</a><a class="btn-outline" href="' + new URL('Management/member.html', ROOT).href + '">成员档案</a></div>',
+      '<div class="hero-actions"><a class="btn-primary" href="#memorial">在线公祭</a><a class="btn-outline" href="' + new URL('blog/', ROOT).href + '">进入博客</a><a class="btn-outline" href="' + new URL('Management/member/', ROOT).href + '">成员档案</a></div>',
       '<div class="mh-note">公祭日期间，本站以黑白素色呈现，暂停娱乐性内容推荐。以史为鉴，面向未来。</div>',
       '</div></div>'
     ].join('');
@@ -573,7 +573,7 @@
       }
       feed.innerHTML = data.posts.map(function (p) {
         var cover = p.cover ? '<div style="margin:-20px -20px 16px;height:150px;overflow:hidden;border-bottom:1px solid #2a2a2d;"><img src="' + esc(p.cover) + '" alt="" style="width:100%;height:100%;object-fit:cover;"></div>' : '';
-        return '<a class="work-feed-card" href="' + new URL('blog/post.html?id=local-' + p.id, ROOT).href + '">' + cover +
+        return '<a class="work-feed-card" href="' + new URL('blog/post/?id=local-' + p.id, ROOT).href + '">' + cover +
           '<div class="kind">' + (p.kind === 'work' ? '作品' : '动态') + '</div>' +
           '<div class="ttl">' + esc(p.title) + '</div>' +
           '<div class="meta"><span>' + esc(p.author) + '</span><span>' + fmtDate(p.createdAt) + '</span></div>' +
