@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>文章详情 - 极光创工作室</title>
+    <title>文章详情 · 国家公祭日版</title>
     <meta name="description" content="极光创工作室博客文章详情">
     <link rel="shortcut icon" href="https://user-assets.sxlcdn.com/images/1291382/FuDaZWAs3_92-0wUCjGg2zRMiHe5.png?imageMogr2/strip/auto-orient/thumbnail/64x64>/quality/90!/format/png" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
     <link rel="stylesheet" href="../assets/css/components.css">
     <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
     <style>
         /* ===== 文章详情样式（与博客列表页完全一致） ===== */
         * {
@@ -555,6 +556,13 @@
             .embed-fullscreen .post-body iframe { height: calc(100vh - 150px); }
         }
     </style>
+
+
+
+
+<!-- acns:memorial -->
+<link rel="stylesheet" href="../assets/css/memorial.css">
+<script src="../config.js"></script>
 </head>
 <body>
 
@@ -788,6 +796,16 @@
                 htmlContent = htmlContent.replace(/<table([\s\S]*?)<\/table>/g, function(match) {
                     return '<div class="table-wrap"><table' + match.substring(6) + '</table></div>';
                 });
+
+                // 成员投稿为普通用户内容，必须过滤脚本与事件属性
+                if (window.DOMPurify) {
+                    try {
+                        htmlContent = DOMPurify.sanitize(htmlContent, {
+                            ADD_TAGS: ['iframe'],
+                            ADD_ATTR: ['srcdoc', 'sandbox', 'allow', 'allowfullscreen', 'frameborder', 'target', 'loading']
+                        });
+                    } catch (e) { /* 保留原始 HTML */ }
+                }
 
                 return htmlContent;
             }
@@ -1026,16 +1044,35 @@
             } else {
                 var REPO_OWNER = 'jgcgzs';
                 var REPO_NAME = 'acns';
+                var isLocalPost = /^local-/.test(issueNumber);
                 var apiUrl = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME + '/issues/' + issueNumber;
+                var localUrl = ((window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '') + '/api/posts/' + issueNumber;
+
+                function loadIssue() {
+                    if (!isLocalPost) {
+                        return fetch(apiUrl).then(function(res) {
+                            if (!res.ok) throw new Error('HTTP ' + res.status);
+                            return res.json();
+                        });
+                    }
+                    return fetch(localUrl).then(function(res) {
+                        if (!res.ok) throw new Error('文章不存在或尚未通过审核');
+                        return res.json();
+                    }).then(function(data) {
+                        var p = data.post;
+                        var d = new Date(p.createdAt || Date.now());
+                        var date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                        var body = '作者：' + (p.author || '成员') + '\n分类：' + (p.category || '工作室动态') + '\n';
+                        if (p.link) body += '地图：' + p.link + '\n';
+                        body += '\n' + (p.content || '');
+                        return { title: date + '-' + (p.title || '未命名'), body: body, user: { login: p.author || '成员', avatar_url: '' } };
+                    });
+                }
 
                 // 先加载成员数据，再加载文章
                 loadMemberData()
                     .then(function() {
-                        return fetch(apiUrl);
-                    })
-                    .then(function(res) {
-                        if (!res.ok) throw new Error('HTTP ' + res.status);
-                        return res.json();
+                        return loadIssue();
                     })
                     .then(function(issue) {
                         var titleMatch = issue.title.match(/^(\d{4}-\d{2}-\d{2})[- ]?(.*)/);
@@ -1063,23 +1100,28 @@
                         }
 
                         var htmlContent = renderWithEmbeds(cleanBody);
+                        function escHtml(value) {
+                            return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+                                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                            });
+                        }
 
                         var html = '';
                         html += '<div class="post-wrapper' + (isOnlyEmbed ? ' embed-fullscreen' : '') + '">';
                         html += '<div class="post-main">';
                         html += '<div class="post-header">';
-                        html += '<div class="post-title">' + displayTitle + '</div>';
+                        html += '<div class="post-title">' + escHtml(displayTitle) + '</div>';
                         html += '<div class="post-meta">';
-                        html += '<span>' + dateStr + '</span>';
-                        html += '<span class="author" data-author="' + authorName + '">';
-                        html += '<img src="' + authorAvatar + '" alt="' + authorName + '" loading="lazy">';
-                        html += '<span class="name">' + authorName + '</span>';
+                        html += '<span>' + escHtml(dateStr) + '</span>';
+                        html += '<span class="author" data-author="' + escHtml(authorName) + '">';
+                        html += '<img src="' + escHtml(authorAvatar) + '" alt="' + escHtml(authorName) + '" loading="lazy">';
+                        html += '<span class="name">' + escHtml(authorName) + '</span>';
                         html += '</span>';
                         html += '</div>';
                         if (categories.length > 0) {
                             html += '<div class="post-categories">';
                             categories.forEach(function(cat) {
-                                html += '<span class="cat">' + cat.trim() + '</span>';
+                                html += '<span class="cat">' + escHtml(cat.trim()) + '</span>';
                             });
                             html += '</div>';
                         }
@@ -1088,13 +1130,12 @@
                         html += '<div class="post-body">' + htmlContent + '</div>';
 
                         if (mapLink) {
-                            var mapUrl = 'https://github.com/' + REPO_OWNER + '/' + REPO_NAME + '/issues/' + mapLink;
-                            if (/^\d+$/.test(mapLink)) {
-                                mapUrl = 'https://github.com/' + REPO_OWNER + '/' + REPO_NAME + '/issues/' + mapLink;
-                            }
+                            var mapUrl = /^https?:\/\//i.test(mapLink)
+                                ? mapLink
+                                : 'https://github.com/' + REPO_OWNER + '/' + REPO_NAME + '/issues/' + mapLink;
                             html += '<div class="post-map-link">';
-                            html += '<i class="fas fa-map-marked-alt" style="margin-right:6px;"></i> 关联地图：<a href="' + mapUrl +
-                                '" target="_blank">' + mapLink + '</a>';
+                            html += '<i class="fas fa-map-marked-alt" style="margin-right:6px;"></i> 关联地图：<a href="' + escHtml(mapUrl) +
+                                '" target="_blank" rel="noopener">' + escHtml(mapLink) + '</a>';
                             html += '</div>';
                         }
 
@@ -1110,7 +1151,7 @@
                         html += '</div>'; // .post-wrapper
 
                         container.innerHTML = html;
-                        document.title = displayTitle + ' · 极创博客';
+                        document.title = displayTitle + ' · 极创博客 · 国家公祭日版';
 
                         if (!isOnlyEmbed) {
                             setTimeout(generateTOC, 100);
@@ -1149,5 +1190,11 @@
         })();
     </script>
 
+
+
+
+
+<!-- acns:memorial -->
+<script src="../assets/js/memorial.js"></script>
 </body>
 </html>

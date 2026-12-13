@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>极创博客 · 极光创工作室</title>
+    <title>极创博客 · 国家公祭日版</title>
     <meta name="description" content="极光创工作室博客 - 迷你世界创作分享">
     <link rel="shortcut icon" href="https://user-assets.sxlcdn.com/images/1291382/FuDaZWAs3_92-0wUCjGg2zRMiHe5.png?imageMogr2/strip/auto-orient/thumbnail/64x64>/quality/90!/format/png" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -902,6 +902,13 @@
             .blog-card .body .summary { font-size: 11px; -webkit-line-clamp: 1; }
         }
     </style>
+
+
+
+
+<!-- acns:memorial -->
+<link rel="stylesheet" href="../assets/css/memorial.css">
+<script src="../config.js"></script>
 </head>
 <body>
 
@@ -1429,26 +1436,31 @@
             // ============================================================
             // 渲染博客卡片（显示所有分类标签）
             // ============================================================
+            function escHtml(value) {
+                return String(value == null ? '' : value).replace(/[&<>"']/g, function(c) {
+                    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+                });
+            }
+
             function renderBlogCard(post) {
-                var authorHtml = '<span class="author" data-author="' + post.author + '"><i class="fas fa-user"></i> ' + post
-                    .author + '</span>';
+                var authorHtml = '<span class="author" data-author="' + escHtml(post.author) + '"><i class="fas fa-user"></i> ' + escHtml(post.author) + '</span>';
 
                 var tagsHtml = '';
                 if (post.categories && post.categories.length > 0) {
                     tagsHtml = '<div class="tags-container">';
                     post.categories.forEach(function(cat) {
-                        tagsHtml += '<span class="tag">' + cat + '</span>';
+                        tagsHtml += '<span class="tag">' + escHtml(cat) + '</span>';
                     });
                     tagsHtml += '</div>';
                 }
 
-                var html = '<div class="blog-card" onclick="location.href=\'post.html?id=' + post.id + '\'">';
+                var html = '<div class="blog-card" onclick="location.href=\'post.html?id=' + encodeURIComponent(post.id) + '\'">';
                 html += '<div class="body">';
                 html += tagsHtml;
-                html += '<span class="title">' + post.title + '</span>';
-                html += '<div class="date-row"><i class="fas fa-calendar-alt"></i> ' + post.date + '</div>';
+                html += '<span class="title">' + escHtml(post.title) + '</span>';
+                html += '<div class="date-row"><i class="fas fa-calendar-alt"></i> ' + escHtml(post.date) + '</div>';
                 html += authorHtml;
-                html += '<div class="summary">' + post.summary + '</div>';
+                html += '<div class="summary">' + escHtml(post.summary) + '</div>';
                 html += '<span class="read-more">阅读全文 <i class="fas fa-arrow-right"></i></span>';
                 html += '</div></div>';
                 return html;
@@ -1559,17 +1571,40 @@
                     '/issues?labels=member&state=open&sort=created&direction=desc&per_page=100';
                 var mapApi = 'https://api.github.com/repos/' + REPO_OWNER + '/' + REPO_NAME +
                     '/issues?labels=map&state=open&sort=created&direction=desc&per_page=100';
+                var localApi = ((window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '') + '/api/posts?limit=100';
 
                 Promise.all([
                     fetch(blogApi).then(function(r) { return r.ok ? r.json() : []; }),
                     fetch(memberApi).then(function(r) { return r.ok ? r.json() : []; }),
-                    fetch(mapApi).then(function(r) { return r.ok ? r.json() : []; })
+                    fetch(mapApi).then(function(r) { return r.ok ? r.json() : []; }),
+                    fetch(localApi).then(function(r) { return r.ok ? r.json() : { posts: [] }; }).catch(function() { return { posts: [] }; })
                 ]).then(function(results) {
                     var blogIssues = results[0] || [],
                         memberIssues = results[1] || [],
-                        mapIssues = results[2] || [];
+                        mapIssues = results[2] || [],
+                        localPosts = (results[3] && results[3].posts) || [];
+
+                    function parseLocalPost(p) {
+                        var content = String(p.content || '');
+                        var text = content.replace(/<[^>]*>/g, ' ').replace(/[#*`>\[\]()]/g, ' ')
+                            .replace(/\s+/g, ' ').trim();
+                        var d = new Date(p.createdAt || Date.now());
+                        var date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                        return {
+                            id: 'local-' + p.id,
+                            title: p.title,
+                            author: p.author || '成员',
+                            categories: [p.category || '工作室动态'],
+                            category: p.category || '工作室动态',
+                            summary: (text.substring(0, 150) + (text.length > 150 ? '...' : '')) || '暂无摘要',
+                            date: date,
+                            cover: p.cover || '',
+                            raw: p
+                        };
+                    }
 
                     allPosts = blogIssues.map(function(i) { return parseBlogIssue(i); });
+                    allPosts = localPosts.map(parseLocalPost).concat(allPosts);
 
                     if (memberIssues.length) {
                         allMembers = memberIssues.map(function(i) { return parseMemberIssue(i); });
@@ -1638,5 +1673,11 @@
         })();
     </script>
 
+
+
+
+
+<!-- acns:memorial -->
+<script src="../assets/js/memorial.js"></script>
 </body>
 </html>
