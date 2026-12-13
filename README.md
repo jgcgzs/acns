@@ -29,7 +29,7 @@ GitHub 仓库 / GitHub Pages
 - `/map/` 地图库
 - `/Management/` 管理层公示
 - `/Management/member.html` 成员档案
-- `/review/` 审核站（管理员密钥登录，GitHub Pages 与服务器均可访问）
+- `/review/` 管理后台（白名单 QQ 邮箱验证码登录，GitHub Pages 与服务器均可访问）
 
 ## 服务器启动
 
