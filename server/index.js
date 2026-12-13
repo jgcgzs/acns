@@ -346,6 +346,10 @@ function getOrCreateUser(qq, email, member) {
   }
   user.email = email || user.email;
   user.lastLogin = nowMs();
+  if (user.forceUser) {
+    saveDb();
+    return user;
+  }
   if (member && user.status !== 'blocked') {
     user.memberName = member.name;
     user.role = 'member';
@@ -954,6 +958,16 @@ app.get('/api/review/me', requireAdmin, (req, res) => {
   res.json({ ok: true, name: req.admin.name, role: req.admin.role, email: req.admin.email, expiresAt: req.session.expiresAt });
 });
 
+app.post('/api/review/logout', (req, res) => {
+  const session = readSession(req, 'review');
+  if (session) {
+    delete db.sessions[session.hash];
+    saveDb();
+  }
+  res.clearCookie('acns_review', { path: '/' });
+  res.json({ ok: true });
+});
+
 app.get('/api/review/posts', requireAdmin, (req, res) => {
   const status = String(req.query.status || 'pending');
   let list = db.posts;
@@ -1031,10 +1045,13 @@ app.post('/api/review/users/:qq/role', requireAdmin, (req, res) => {
     user.role = 'member';
     user.memberName = member.name;
     user.name = member.name;
+    user.forceUser = false;
     db.bindings[qq] = member.name;
   } else if (role === 'user') {
     user.role = 'user';
     user.memberName = '';
+    user.forceUser = true;
+    delete db.bindings[qq];
     if (/^用户\d{4}$/.test(user.name || '') || memberByName.has(user.name)) user.name = `用户${qq.slice(-4)}`;
   } else {
     return safeJson(res, 400, { error: '角色不正确' });

@@ -282,7 +282,11 @@
       $('verifyBtn').addEventListener('click', verify);
       $('loginCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
       $('resendBtn').addEventListener('click', function () { $('loginStep2').classList.add('hidden'); $('loginStep1').classList.remove('hidden'); sendCode(); });
-      $('logoutBtn').addEventListener('click', function () { token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); });
+      $('logoutBtn').addEventListener('click', function () {
+        api('/api/review/logout', { method: 'POST' }).catch(function () {}).finally(function () {
+          token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin();
+        });
+      });
 
       /* ---------------- 标签 ---------------- */
       document.querySelectorAll('.tabs button').forEach(function (b) {
