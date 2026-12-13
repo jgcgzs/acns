@@ -65,6 +65,16 @@ if (!db.users) db.users = {};
 if (!db.whitelist) db.whitelist = {};
 if (!Array.isArray(db.hidden)) db.hidden = [];
 if (!db.memberOverrides) db.memberOverrides = {};
+if (!db.emailBindings || typeof db.emailBindings !== 'object') db.emailBindings = {};
+// 旧账号以 QQ 号为键，统一迁移为邮箱键
+for (const [key, user] of Object.entries(db.users)) {
+  if (!user || key.includes('@')) continue;
+  const email = String(user.email || `${key}@qq.com`).toLowerCase();
+  user.email = email;
+  if (!user.qq) user.qq = key;
+  db.users[email] = user;
+  delete db.users[key];
+}
 if (!db.codes) db.codes = {};
 if (!db.reviewCodes) db.reviewCodes = {};
 if (!Number.isInteger(db.nextPostId)) db.nextPostId = 1;
@@ -94,6 +104,7 @@ const members = Array.isArray(membersData.members) ? membersData.members : [];
 for (const member of members) {
   const override = db.memberOverrides[member.name];
   if (override && typeof override === 'object') Object.assign(member, override);
+  if (!member.email) member.email = member.qq ? `${member.qq}@qq.com` : '';
 }
 const memberByName = new Map(members.map((m) => [m.name, m]));
 
@@ -101,7 +112,7 @@ function seedWhitelist() {
   if (Object.keys(db.whitelist).length) return;
   const officers = members.filter((m) => m.qq && /(室长|副室长|管理组|官网负责人|管理层)/.test(String(m.role || '')));
   for (const member of officers) {
-    const email = `${member.qq}@qq.com`;
+    const email = String(member.email || `${member.qq}@qq.com`).toLowerCase();
     db.whitelist[email] = {
       email,
       name: member.name,
@@ -140,6 +151,7 @@ function buildMemberBody(member) {
     `编号：${member.id || ''}`,
     `入室时间：${member.joinDate || ''}`,
     `头像：${member.avatar || ''}`,
+    `绑定邮箱：${member.email || ''}`,
     `简介：${member.bio || ''}`,
   ].join('\n');
 }
@@ -181,7 +193,8 @@ function publicAdminMember(member) {
     groups: member.groups || [],
     id: member.id || '',
     qq: member.qq || '',
-    qqMasked: maskQQ(member.qq),
+    qqMasked: member.qq ? maskQQ(member.qq) : '',
+    email: member.email || '',
     minid: member.minid || '',
     joinDate: member.joinDate || '',
     avatar: member.avatar || '',
@@ -324,17 +337,19 @@ function issueSession(kind, payload, ttlSeconds) {
   return { token, hash, ttlSeconds };
 }
 
-function displayUserName(qq, member) {
-  return (member && member.name) || `用户${String(qq).slice(-4)}`;
+function displayUserName(email, member) {
+  const local = String(email || '').split('@')[0];
+  return (member && member.name) || `用户${local.slice(-4)}`;
 }
 
-function getOrCreateUser(qq, email, member) {
-  const key = String(qq);
+function getOrCreateUser(email, member) {
+  const key = String(email || '').trim().toLowerCase();
+  const qq = /^\d{5,12}@qq\.com$/.test(key) ? key.split('@')[0] : '';
   let user = db.users[key];
   if (!user) {
     user = {
-      qq: key,
-      email: email || `${key}@qq.com`,
+      email: key,
+      qq,
       name: displayUserName(key, member),
       role: member ? 'member' : 'user',
       memberName: member ? member.name : '',
@@ -344,7 +359,8 @@ function getOrCreateUser(qq, email, member) {
     };
     db.users[key] = user;
   }
-  user.email = email || user.email;
+  user.email = key;
+  if (qq) user.qq = qq;
   user.lastLogin = nowMs();
   if (user.forceUser) {
     saveDb();
@@ -361,8 +377,9 @@ function getOrCreateUser(qq, email, member) {
 
 function publicUser(user) {
   return {
-    qq: user.qq,
-    qqMasked: maskQQ(user.qq),
+    id: user.email,
+    qq: user.qq || '',
+    qqMasked: user.qq ? maskQQ(user.qq) : '',
     email: user.email,
     emailMasked: String(user.email || '').replace(/^(.{2}).+(@.*)$/, '$1****$2'),
     name: user.name,
@@ -386,10 +403,11 @@ function readSession(req, kind) {
 function requireUser(req, res, next) {
   const session = readSession(req, 'member');
   if (!session) return res.status(401).json({ error: '请先登录' });
-  let user = db.users[session.qq];
+  const email = String(session.email || (session.qq ? `${session.qq}@qq.com` : '')).toLowerCase();
+  let user = email ? db.users[email] : null;
   if (!user && session.member) {
     const member = memberByName.get(session.member);
-    if (member) user = getOrCreateUser(member.qq, `${member.qq}@qq.com`, member);
+    if (member) user = getOrCreateUser(member.email || `${member.qq}@qq.com`, member);
   }
   if (!user) return res.status(401).json({ error: '账号不存在，请重新登录' });
   if (user.status === 'blocked') return res.status(403).json({ error: '账号已被拉黑，无法访问网站' });
@@ -434,6 +452,17 @@ function resolveMemberByQQ(qq) {
   if (boundName && memberByName.has(boundName)) return { member: memberByName.get(boundName), via: 'manual' };
   const member = members.find((m) => String(m.qq) === String(qq));
   if (member) return { member, via: 'archive' };
+  return null;
+}
+
+function resolveMemberByEmail(email) {
+  const key = String(email || '').trim().toLowerCase();
+  if (!key) return null;
+  const boundName = db.emailBindings[key];
+  if (boundName && memberByName.has(boundName)) return { member: memberByName.get(boundName), via: 'email-binding' };
+  const byEmail = members.find((m) => String(m.email || '').toLowerCase() === key);
+  if (byEmail) return { member: byEmail, via: 'email' };
+  if (/^\d{5,12}@qq\.com$/.test(key)) return resolveMemberByQQ(key.split('@')[0]);
   return null;
 }
 
@@ -594,17 +623,14 @@ app.get('/api/issues/:type/:number', (req, res) => {
 app.post('/api/auth/send-code', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const ip = clientIp(req);
-  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '请填写正确的 QQ 邮箱，例如 123456@qq.com' });
-  const earlyQQ = email.split('@')[0];
-  if (db.users[earlyQQ] && db.users[earlyQQ].status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return safeJson(res, 400, { error: '请填写正确的邮箱地址' });
+  const existing = db.users[email];
+  if (existing && existing.status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
   if (!rateLimit('send:ip:' + ip, 10, 60 * 60 * 1000)) return safeJson(res, 429, { error: '操作过于频繁，请稍后再试' });
   if (!rateLimit('send:email:' + email, 5, 60 * 60 * 1000)) return safeJson(res, 429, { error: '该邮箱验证码发送过于频繁' });
   if (!rateLimit('send:cold:' + email, 1, 60 * 1000)) return safeJson(res, 429, { error: '请 60 秒后再获取验证码' });
 
-  const qq = email.split('@')[0];
-  const existing = db.users[qq];
-  if (existing && existing.status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
-  const hit = resolveMemberByQQ(qq);
+  const hit = resolveMemberByEmail(email);
 
   const code = String(crypto.randomInt(100000, 1000000));
   memoryCodes.set(email, code);
@@ -622,7 +648,7 @@ app.post('/api/auth/send-code', async (req, res) => {
       ok: true,
       expiresIn: config.CODE_TTL_SECONDS,
       memberName: hit ? hit.member.name : '',
-      qqMasked: maskQQ(qq),
+      emailMasked: email.replace(/^(.{2}).+(@.*)$/, '$1****$2'),
       newUser: !existing,
     };
     if (config.IS_TEST) body.devCode = code;
@@ -637,7 +663,7 @@ app.post('/api/auth/verify', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').replace(/\s+/g, '');
   const ip = clientIp(req);
-  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '邮箱格式不正确' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return safeJson(res, 400, { error: '邮箱格式不正确' });
   if (!/^\d{6}$/.test(code)) return safeJson(res, 400, { error: '请输入 6 位验证码' });
   if (!rateLimit('verify:ip:' + ip, 30, 10 * 60 * 1000)) return safeJson(res, 429, { error: '尝试次数过多，请稍后再试' });
 
@@ -657,14 +683,13 @@ app.post('/api/auth/verify', (req, res) => {
     return safeJson(res, 400, { error: '验证码不正确' });
   }
 
-  const qq = email.split('@')[0];
-  const hit = resolveMemberByQQ(qq);
-  const user = getOrCreateUser(qq, email, hit ? hit.member : null);
+  const hit = resolveMemberByEmail(email);
+  const user = getOrCreateUser(email, hit ? hit.member : null);
   if (user.status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
 
   delete db.codes[email];
   const ttl = config.SESSION_DAYS * 24 * 60 * 60;
-  const session = issueSession('member', { qq, member: user.memberName || null, name: user.name }, ttl);
+  const session = issueSession('member', { email, qq: user.qq || '', member: user.memberName || null, name: user.name }, ttl);
   db.sessions[session.hash].ip = ip;
   saveDb();
   setSessionCookie(res, 'acns_session', session.token, ttl);
@@ -698,7 +723,7 @@ app.post('/api/auth/logout', (req, res) => {
 app.get('/api/me', requireUser, (req, res) => {
   const member = req.member;
   const user = req.user;
-  const myPosts = db.posts.filter((p) => String(p.authorQQ) === String(user.qq) || (member && p.author === member.name));
+  const myPosts = db.posts.filter((p) => String(p.authorEmail || '').toLowerCase() === String(user.email).toLowerCase() || (user.qq && String(p.authorQQ) === String(user.qq)) || (member && p.author === member.name));
   const pending = myPosts.filter((p) => p.status === 'pending').length;
   const approved = myPosts.filter((p) => p.status === 'approved').length;
   const rejected = myPosts.filter((p) => p.status === 'rejected').length;
@@ -812,7 +837,8 @@ app.post('/api/posts', requireUser, (req, res) => {
     meta,
     status: 'pending',
     author: req.member ? req.member.name : req.user.name,
-    authorQQ: req.user.qq,
+    authorQQ: req.user.qq || '',
+    authorEmail: req.user.email,
     createdAt: nowMs(),
     reviewedAt: null,
     reviewNote: '',
@@ -838,7 +864,8 @@ app.get('/api/posts/:id', (req, res) => {
   if (!post) return safeJson(res, 404, { error: '文章不存在' });
   const session = readSession(req, 'member');
   const admin = readSession(req, 'review');
-  if (post.status !== 'approved' && !admin && (!session || String(session.qq) !== String(post.authorQQ))) {
+  const sessionEmail = session ? String(session.email || (session.qq ? `${session.qq}@qq.com` : '')).toLowerCase() : '';
+  if (post.status !== 'approved' && !admin && (!session || sessionEmail !== String(post.authorEmail || '').toLowerCase())) {
     return safeJson(res, 404, { error: '文章不存在或尚未通过审核' });
   }
   res.json({ post: publicPost(post, true, req) });
@@ -885,7 +912,7 @@ app.post('/api/memorial/messages', (req, res) => {
 app.post('/api/review/send-code', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const ip = clientIp(req);
-  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '请填写 QQ 邮箱，例如 123456@qq.com' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return safeJson(res, 400, { error: '请填写正确的邮箱地址' });
   if (!rateLimit('review-send:ip:' + ip, 10, 60 * 60 * 1000)) return safeJson(res, 429, { error: '操作过于频繁，请稍后再试' });
   if (!rateLimit('review-send:email:' + email, 5, 60 * 60 * 1000)) return safeJson(res, 429, { error: '该邮箱验证码发送过于频繁' });
   if (!rateLimit('review-send:cold:' + email, 1, 60 * 1000)) return safeJson(res, 429, { error: '请 60 秒后再获取验证码' });
@@ -916,7 +943,7 @@ app.post('/api/review/verify', (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const code = String(req.body?.code || '').replace(/\s+/g, '');
   const ip = clientIp(req);
-  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '邮箱格式不正确' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return safeJson(res, 400, { error: '邮箱格式不正确' });
   if (!/^\d{6}$/.test(code)) return safeJson(res, 400, { error: '请输入 6 位验证码' });
   if (!rateLimit('review-verify:ip:' + ip, 30, 10 * 60 * 1000)) return safeJson(res, 429, { error: '尝试次数过多，请稍后再试' });
   const entry = db.whitelist[email];
@@ -1025,8 +1052,8 @@ app.get('/api/review/users', requireAdmin, (req, res) => {
 });
 
 app.post('/api/review/users/:qq/block', requireAdmin, (req, res) => {
-  const qq = String(req.params.qq);
-  const user = db.users[qq];
+  const userKey = String(req.params.qq);
+  const user = db.users[userKey];
   if (!user) return safeJson(res, 404, { error: '用户不存在' });
   user.status = req.body?.blocked === false ? 'active' : 'blocked';
   saveDb();
@@ -1034,8 +1061,8 @@ app.post('/api/review/users/:qq/block', requireAdmin, (req, res) => {
 });
 
 app.post('/api/review/users/:qq/role', requireAdmin, (req, res) => {
-  const qq = String(req.params.qq);
-  const user = db.users[qq];
+  const userKey = String(req.params.qq);
+  const user = db.users[userKey];
   if (!user) return safeJson(res, 404, { error: '用户不存在' });
   const role = String(req.body?.role || '');
   if (role === 'member') {
@@ -1046,13 +1073,15 @@ app.post('/api/review/users/:qq/role', requireAdmin, (req, res) => {
     user.memberName = member.name;
     user.name = member.name;
     user.forceUser = false;
-    db.bindings[qq] = member.name;
+    if (user.qq) db.bindings[user.qq] = member.name;
+    if (user.email) db.emailBindings[user.email] = member.name;
   } else if (role === 'user') {
     user.role = 'user';
     user.memberName = '';
     user.forceUser = true;
-    delete db.bindings[qq];
-    if (/^用户\d{4}$/.test(user.name || '') || memberByName.has(user.name)) user.name = `用户${qq.slice(-4)}`;
+    if (user.qq) delete db.bindings[user.qq];
+    if (user.email) delete db.emailBindings[user.email];
+    if (/^用户/.test(user.name || '') || memberByName.has(user.name)) user.name = displayUserName(user.email, null);
   } else {
     return safeJson(res, 400, { error: '角色不正确' });
   }
@@ -1093,6 +1122,14 @@ function updateMember(req, res, name) {
       ? body.groups.map((g) => String(g).trim()).filter(Boolean)
       : String(body.groups).split(/[,，、\s]+/).filter(Boolean);
   }
+  if (body.email !== undefined) {
+    const email = String(body.email).trim().toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return safeJson(res, 400, { error: '邮箱格式不正确' });
+    const oldEmail = String(member.email || '').toLowerCase();
+    member.email = email;
+    if (oldEmail && oldEmail !== email) delete db.emailBindings[oldEmail];
+    if (email) db.emailBindings[email] = member.name;
+  }
   if (body.minid !== undefined) member.minid = String(body.minid).trim().slice(0, 80);
   if (body.joinDate !== undefined) member.joinDate = String(body.joinDate).trim().slice(0, 20);
   if (body.avatar !== undefined) member.avatar = String(body.avatar).trim().slice(0, 1000);
@@ -1102,6 +1139,7 @@ function updateMember(req, res, name) {
     role: member.role,
     groups: member.groups,
     qq: member.qq,
+    email: member.email,
     id: member.id,
     minid: member.minid,
     joinDate: member.joinDate,
@@ -1187,7 +1225,7 @@ app.post('/api/review/whitelist', requireAdmin, (req, res) => {
   const name = String(req.body?.name || '').trim().slice(0, 40);
   const role = String(req.body?.role || '管理员').trim().slice(0, 40);
   const memberName = String(req.body?.memberName || '').trim();
-  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '请填写 QQ 邮箱' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return safeJson(res, 400, { error: '请填写正确的邮箱地址' });
   if (memberName && !memberByName.has(memberName)) return safeJson(res, 404, { error: '成员不存在' });
   db.whitelist[email] = { email, name: name || memberName || '管理员', role, memberName, active: true, createdAt: nowMs() };
   saveDb();

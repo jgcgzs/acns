@@ -97,10 +97,10 @@
     <div class="login-panel">
       <div style="font-size:10px;letter-spacing:.4em;color:#7d7970;margin-bottom:14px;">ADMIN · 管理后台</div>
       <h1>白名单登录</h1>
-      <p>管理员密钥已停用。请使用白名单中的 QQ 邮箱获取验证码登录；白名单包含工作室高管与官网负责人。</p>
+      <p>管理员密钥已停用。请使用白名单中的邮箱获取验证码登录；白名单包含工作室高管与官网负责人。</p>
       <div id="loginStep1">
-        <label for="loginEmail">QQ 邮箱</label>
-        <input id="loginEmail" type="email" placeholder="123456@qq.com" autocomplete="username">
+        <label for="loginEmail">邮箱</label>
+        <input id="loginEmail" type="email" placeholder="name@example.com" autocomplete="username">
         <div class="msg" id="loginMsg"></div>
         <button class="btn dark" id="sendCodeBtn" style="width:100%;margin-top:14px;padding:11px;">获取验证码</button>
       </div>
@@ -191,7 +191,7 @@
       <div class="card" style="margin-bottom:14px;">
         <div class="title" style="font-size:16px;margin-bottom:10px;">新增白名单</div>
         <div class="grid2">
-          <div class="field"><label>QQ 邮箱</label><input id="wlEmail" placeholder="123456@qq.com"></div>
+          <div class="field"><label>邮箱</label><input id="wlEmail" placeholder="name@example.com"></div>
           <div class="field"><label>显示名称</label><input id="wlName" placeholder="姓名/职位"></div>
           <div class="field"><label>职位</label><input id="wlRole" placeholder="室长 / 管理组组长 / 官网负责人"></div>
           <div class="field"><label>关联成员（可选）</label><select id="wlMember"></select></div>
@@ -251,7 +251,7 @@
       /* ---------------- 登录 ---------------- */
       function sendCode() {
         var email = $('loginEmail').value.trim().toLowerCase();
-        if (!/^\d{5,12}@qq\.com$/.test(email)) { $('loginMsg').textContent = '请填写 QQ 邮箱'; return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $('loginMsg').textContent = '请填写正确的邮箱地址'; return; }
         $('sendCodeBtn').disabled = true; $('sendCodeBtn').textContent = '发送中…';
         api('/api/review/send-code', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function (d) {
           $('loginStep1').classList.add('hidden'); $('loginStep2').classList.remove('hidden');
@@ -339,7 +339,7 @@
             return '<div class="hit"><span>' + esc(m.name) + ' · 编号 ' + esc(m.id || '—') + ' · QQ ' + esc(m.qq || '—') + '</span><button class="btn sm" data-member="' + esc(m.name) + '">编辑成员</button></div>';
           }).join('') : '<div class="hint">无</div>');
           html += '<h4>用户（QQ / 邮箱）</h4>' + (d.users.length ? d.users.map(function (u) {
-            return '<div class="hit"><span>' + esc(u.name) + ' · ' + esc(u.email) + ' · ' + esc(u.role) + (u.status === 'blocked' ? ' · 已拉黑' : '') + '</span><button class="btn sm" data-user="' + esc(u.qq) + '">用户管理</button></div>';
+            return '<div class="hit"><span>' + esc(u.name) + ' · ' + esc(u.email) + ' · ' + esc(u.role) + (u.status === 'blocked' ? ' · 已拉黑' : '') + '</span><button class="btn sm" data-user="' + esc(u.id) + '">用户管理</button></div>';
           }).join('') : '<div class="hint">无</div>');
           html += '<h4>动态 / 地图（编号）</h4>' + (d.content.length ? d.content.map(function (c) {
             return '<div class="hit"><span>' + (c.type === 'maps' ? '地图' : '动态') + ' #' + esc(c.number) + ' · ' + esc(c.title) + (c.hidden ? ' · 已下架' : '') + '</span><button class="btn sm" data-content-type="' + esc(c.type) + '" data-content-number="' + esc(c.number) + '">编辑内容</button></div>';
@@ -414,8 +414,8 @@
         var q = $('memberSearch').value.trim();
         api('/api/review/members?q=' + encodeURIComponent(q)).then(function (d) {
           var wrap = $('memberList');
-          wrap.innerHTML = d.members.length ? '<div class="card"><table class="member-table"><tr><th>成员</th><th>编号</th><th>QQ</th><th>组别</th><th>操作</th></tr>' + d.members.map(function (m) {
-            return '<tr><td>' + esc(m.name) + '<br><span class="hint">' + esc(m.role || '') + '</span></td><td class="mono">' + esc(m.id || '—') + '</td><td class="qq">' + esc(m.qq || '未绑定') + '</td><td>' + esc((m.groups || []).join(' / ')) + '</td><td><button class="btn sm" data-edit="' + esc(m.name) + '">编辑</button></td></tr>';
+          wrap.innerHTML = d.members.length ? '<div class="card"><table class="member-table"><tr><th>成员</th><th>编号</th><th>QQ</th><th>邮箱</th><th>组别</th><th>操作</th></tr>' + d.members.map(function (m) {
+            return '<tr><td>' + esc(m.name) + '<br><span class="hint">' + esc(m.role || '') + '</span></td><td class="mono">' + esc(m.id || '—') + '</td><td class="qq">' + esc(m.qq || '—') + '</td><td class="qq">' + esc(m.email || '—') + '</td><td>' + esc((m.groups || []).join(' / ')) + '</td><td><button class="btn sm" data-edit="' + esc(m.name) + '">编辑</button></td></tr>';
           }).join('') + '</table></div>' : '<div class="empty">没有匹配成员。</div>';
           wrap.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { openMemberEditor(b.dataset.edit); }); });
         }).catch(handleErr);
@@ -430,13 +430,13 @@
           if (!d.users.length) { wrap.innerHTML = '<div class="empty">暂无用户。</div>'; return; }
           wrap.innerHTML = d.users.map(function (u) {
             var opts = '<option value="">选择成员</option>' + allMembers.map(function (m) { return '<option value="' + esc(m.name) + '"' + (u.memberName === m.name ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
-            return '<div class="card"><div class="user-row"><div><div class="nm">' + esc(u.name) + (u.role === 'member' ? ' <span class="badge approved">成员</span>' : ' <span class="badge">普通用户</span>') + (u.status === 'blocked' ? ' <span class="badge blocked">已拉黑</span>' : '') + '</div><div class="sub">QQ ' + esc(u.qq) + ' · ' + esc(u.email) + ' · 最近登录 ' + (u.lastLogin ? fmt(u.lastLogin) : '从未') + '</div></div><div>' + esc(u.memberName || '未绑定成员') + '</div><div>' + (u.member ? '编号 ' + esc(u.member.id || '—') : '—') + '</div><div><select data-member-select="' + esc(u.qq) + '">' + opts + '</select></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn sm ok" data-promote="' + esc(u.qq) + '">转为成员</button><button class="btn sm" data-demote="' + esc(u.qq) + '">转为普通用户</button><button class="btn sm ' + (u.status === 'blocked' ? 'ok' : 'danger') + '" data-block="' + esc(u.qq) + '" data-blocked="' + (u.status === 'blocked' ? '0' : '1') + '">' + (u.status === 'blocked' ? '解除拉黑' : '拉黑') + '</button></div></div></div>';
+            return '<div class="card"><div class="user-row"><div><div class="nm">' + esc(u.name) + (u.role === 'member' ? ' <span class="badge approved">成员</span>' : ' <span class="badge">普通用户</span>') + (u.status === 'blocked' ? ' <span class="badge blocked">已拉黑</span>' : '') + '</div><div class="sub">QQ ' + esc(u.qq) + ' · ' + esc(u.email) + ' · 最近登录 ' + (u.lastLogin ? fmt(u.lastLogin) : '从未') + '</div></div><div>' + esc(u.memberName || '未绑定成员') + '</div><div>' + (u.member ? '编号 ' + esc(u.member.id || '—') : '—') + '</div><div><select data-member-select="' + esc(u.id) + '">' + opts + '</select></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn sm ok" data-promote="' + esc(u.id) + '">转为成员</button><button class="btn sm" data-demote="' + esc(u.id) + '">转为普通用户</button><button class="btn sm ' + (u.status === 'blocked' ? 'ok' : 'danger') + '" data-block="' + esc(u.id) + '" data-blocked="' + (u.status === 'blocked' ? '0' : '1') + '">' + (u.status === 'blocked' ? '解除拉黑' : '拉黑') + '</button></div></div></div>';
           }).join('');
           wrap.querySelectorAll('[data-promote]').forEach(function (b) {
             b.addEventListener('click', function () {
-              var qq = b.dataset.promote; var sel = wrap.querySelector('[data-member-select="' + qq + '"]'); var memberName = sel.value;
+              var userKey = b.dataset.promote; var sel = wrap.querySelector('[data-member-select="' + userKey + '"]'); var memberName = sel.value;
               if (!memberName) { toast('请先选择要绑定的成员'); return; }
-              api('/api/review/users/' + encodeURIComponent(qq) + '/role', { method: 'POST', body: JSON.stringify({ role: 'member', memberName: memberName }) }).then(function () { toast('已转为成员'); loadUsers(); }).catch(handleErr);
+              api('/api/review/users/' + encodeURIComponent(userKey) + '/role', { method: 'POST', body: JSON.stringify({ role: 'member', memberName: memberName }) }).then(function () { toast('已转为成员'); loadUsers(); }).catch(handleErr);
             });
           });
           wrap.querySelectorAll('[data-demote]').forEach(function (b) {
@@ -501,14 +501,14 @@
         openModal([
           '<h3>编辑成员档案</h3><div class="sub">' + esc(m.name) + ' · 修改编号、QQ、职位、组别等，保存后成员档案立即更新。</div>',
           '<div class="grid2"><div class="field"><label>成员编号</label><input id="emId" value="' + esc(m.id || '') + '"></div><div class="field"><label>绑定 QQ</label><input id="emQQ" value="' + esc(m.qq || '') + '"></div>',
-          '<div class="field"><label>职位</label><input id="emRole" value="' + esc(m.role || '') + '"></div><div class="field"><label>组别（逗号分隔）</label><input id="emGroups" value="' + esc((m.groups || []).join('，')) + '"></div>',
-          '<div class="field"><label>迷你号</label><input id="emMinid" value="' + esc(m.minid || '') + '"></div><div class="field"><label>入室时间</label><input id="emJoin" value="' + esc(m.joinDate || '') + '"></div></div>',
-          '<div class="field"><label>头像链接或 QQ 号</label><input id="emAvatar" value="' + esc(m.avatar || '') + '"></div>',
+          '<div class="field"><label>绑定邮箱</label><input id="emEmail" value="' + esc(m.email || '') + '" placeholder="name@example.com"></div><div class="field"><label>职位</label><input id="emRole" value="' + esc(m.role || '') + '"></div>',
+          '<div class="field"><label>组别（逗号分隔）</label><input id="emGroups" value="' + esc((m.groups || []).join('，')) + '"></div><div class="field"><label>迷你号</label><input id="emMinid" value="' + esc(m.minid || '') + '"></div>',
+          '<div class="field"><label>入室时间</label><input id="emJoin" value="' + esc(m.joinDate || '') + '"></div><div class="field"><label>头像链接或 QQ 号</label><input id="emAvatar" value="' + esc(m.avatar || '') + '"></div></div>',
           '<div class="field"><label>简介</label><textarea id="emBio">' + esc(m.bio || '') + '</textarea></div>',
           '<button class="btn dark" id="emSave">保存成员档案</button><div class="hint" id="emMsg" style="margin-top:8px;"></div>'
         ].join(''));
         $('emSave').addEventListener('click', function () {
-          api('/api/review/member', { method: 'POST', body: JSON.stringify({ name: m.name, id: $('emId').value, qq: $('emQQ').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
+          api('/api/review/member', { method: 'POST', body: JSON.stringify({ name: m.name, id: $('emId').value, qq: $('emQQ').value, email: $('emEmail').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
             .then(function () { toast('成员档案已保存'); closeModal(); loadAll(); }).catch(function (err) { $('emMsg').textContent = err.message; });
         });
       }

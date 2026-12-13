@@ -68,6 +68,7 @@ async function main() {
       role,
       groups: field(body, '组别').split(/[,，、\s]+/).filter(Boolean),
       qq,
+      email: field(body, '绑定邮箱') || (qq ? `${qq}@qq.com` : ''),
       minid: field(body, '迷你号'),
       id: field(body, '编号'),
       joinDate: field(body, '入室时间'),

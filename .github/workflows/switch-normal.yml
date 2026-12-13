@@ -1,0 +1,35 @@
+name: Switch to original site
+
+on:
+  schedule:
+    # 2026-12-13 23:59 Asia/Shanghai = 15:59 UTC
+    - cron: '59 15 13 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Force normal mode
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          let s = fs.readFileSync('config.js', 'utf8');
+          s = s.replace(/MEMORIAL:\s*[^,\n]+,/, 'MEMORIAL: false,');
+          fs.writeFileSync('config.js', s);
+          NODE
+      - name: Commit and push
+        run: |
+          if git diff --quiet; then
+            echo "already normal"
+            exit 0
+          fi
+          git config user.name "acns-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add config.js
+          git commit -m "chore: 23:59 自动切回原版界面（保留登录与数据机制）"
+          git push

@@ -8,6 +8,11 @@
   var script = document.currentScript;
   var ROOT = script ? new URL('../../', script.src) : new URL('/', location.href);
   var API_BASE = (window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '';
+  var MEMORIAL = !(window.ACNS_CONFIG && window.ACNS_CONFIG.MEMORIAL === false);
+  if (!MEMORIAL) {
+    var themeLink = document.querySelector('link[href*="memorial.css"]');
+    if (themeLink) themeLink.href = themeLink.href.replace('memorial.css', 'account.css');
+  }
   var TOKEN_KEY = 'acns_token';
   var state = { token: localStorage.getItem(TOKEN_KEY) || '', me: null, modal: null, loginStep: 1, email: '', memberName: '', cooldown: 0, timer: null };
 
@@ -87,7 +92,7 @@
   /* 顶部公祭条 + 导航登录按钮                                            */
   /* ------------------------------------------------------------------ */
   function mountChrome() {
-    if (!document.querySelector('.acns-ribbon')) {
+    if (MEMORIAL && !document.querySelector('.acns-ribbon')) {
       var ribbon = document.createElement('div');
       ribbon.className = 'acns-ribbon';
       ribbon.innerHTML = '<span>南京大屠杀死难者国家公祭日</span><span class="dot"></span><b>1937.12.13</b><span class="en">NATIONAL MEMORIAL DAY</span><span class="dot"></span><span>铭记历史 · 珍爱和平</span>';
@@ -107,7 +112,7 @@
       });
     }
 
-    if (!document.getElementById('acnsMemorialFoot')) {
+    if (MEMORIAL && !document.getElementById('acnsMemorialFoot')) {
       var foot = document.createElement('div');
       foot.id = 'acnsMemorialFoot';
       foot.className = 'acns-memorial-foot';
@@ -130,7 +135,7 @@
       btn.title = member ? '我的档案与任务' : '我的账号与投稿';
     } else {
       btn.innerHTML = '<i class="fas fa-user"></i><span class="txt">登录</span>';
-      btn.title = 'QQ 邮箱登录';
+      btn.title = '邮箱登录';
     }
     var publish = document.getElementById('acnsNavPublish');
     var navLinks = document.getElementById('navLinks');
@@ -157,15 +162,15 @@
       '<div class="acns-modal" id="acnsLoginModal" role="dialog" aria-modal="true">',
       '  <div class="panel">',
       '    <button class="x" data-close>&times;</button>',
-      '    <div class="kicker">QQ 邮箱登录 · 成员档案绑定</div>',
+      '    <div class="kicker">邮箱登录 · 成员档案绑定</div>',
       '    <h3>登录</h3>',
-      '    <div class="sub">使用成员档案中登记的 QQ 邮箱登录。系统会用邮箱前的 QQ 号锁定你的成员档案与任务。</div>',
+      '    <div class="sub">使用任意邮箱登录。管理员可把成员档案与邮箱绑定，绑定后再次登录会自动进入该成员账号。</div>',
       '    <div class="acns-steps"><span class="on"></span><span></span></div>',
       '    <div id="acnsLoginStep1">',
-      '      <div class="acns-field"><label>QQ 邮箱</label><input id="acnsEmail" type="email" inputmode="email" placeholder="123456@qq.com" autocomplete="username"></div>',
+      '      <div class="acns-field"><label>邮箱</label><input id="acnsEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="username"></div>',
       '      <button class="acns-btn" id="acnsSendCode">获取验证码</button>',
       '      <div class="acns-msg" id="acnsLoginMsg1"></div>',
-      '      <div class="hint" style="font-size:11px;color:#6f6b63;line-height:1.8;margin-top:14px;">仅支持 @qq.com 邮箱。成员会自动绑定档案；未登记的 QQ 会登录为普通用户，管理员可在后台转为成员。</div>',
+      '      <div class="hint" style="font-size:11px;color:#6f6b63;line-height:1.8;margin-top:14px;">支持任何邮箱。成员可自动匹配或由管理员绑定；未绑定的邮箱会登录为普通用户。</div>',
       '    </div>',
       '    <div id="acnsLoginStep2" style="display:none">',
       '      <div class="acns-field"><label>6 位验证码</label><div class="acns-code-row"><input id="acnsCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button class="acns-btn ghost" id="acnsResend" disabled>重新发送</button></div></div>',
@@ -258,7 +263,7 @@
   function sendCode() {
     var email = document.getElementById('acnsEmail').value.trim().toLowerCase();
     var btn = document.getElementById('acnsSendCode');
-    if (!/^\d{5,12}@qq\.com$/.test(email)) { setMsg('acnsLoginMsg1', '请填写正确的 QQ 邮箱，例如 123456@qq.com'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg('acnsLoginMsg1', '请填写正确的邮箱地址'); return; }
     btn.disabled = true;
     btn.textContent = '发送中…';
     setMsg('acnsLoginMsg1', '');
@@ -622,8 +627,15 @@
   function boot() {
     mountChrome();
     buildModals();
-    if (isHomePage()) renderHome();
+    if (MEMORIAL && isHomePage()) renderHome();
     if (state.token) loadMe();
+    if (MEMORIAL) {
+      var end = Number(window.ACNS_CONFIG && window.ACNS_CONFIG.MEMORIAL_END) || 0;
+      var wait = end - Date.now();
+      if (wait > 0 && wait < 24 * 60 * 60 * 1000) {
+        setTimeout(function () { location.reload(); }, wait + 1500);
+      }
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
