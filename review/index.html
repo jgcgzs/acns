@@ -4,85 +4,124 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex,nofollow">
-  <title>审核站 · 极光创工作室国家公祭日版</title>
+  <title>管理后台 · 极光创工作室国家公祭日版</title>
   <link rel="stylesheet" href="../assets/css/memorial.css">
   <style>
     body { padding-top: 0 !important; }
-    .review-shell { max-width: 1180px; margin: 0 auto; padding: 34px 24px 80px; }
-    .review-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 24px; flex-wrap: wrap; }
+    .review-shell { max-width: 1280px; margin: 0 auto; padding: 30px 22px 80px; }
+    .review-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; border-bottom: 1px solid var(--line); padding-bottom: 18px; margin-bottom: 18px; flex-wrap: wrap; }
     .review-top h1 { font-family: var(--serif); font-size: 28px; font-weight: 500; letter-spacing: .16em; margin: 0; }
-    .review-top .sub { color: var(--muted); font-size: 11px; letter-spacing: .28em; margin-top: 8px; }
-    .review-top .right { display: flex; gap: 8px; align-items: center; }
-    .btn { border: 1px solid #454549; background: transparent; color: #d8d2c4; padding: 8px 14px; font-size: 12px; letter-spacing: .1em; cursor: pointer; border-radius: 1px; }
+    .review-top .sub { color: var(--muted); font-size: 11px; letter-spacing: .24em; margin-top: 8px; }
+    .review-top .right { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .btn { border: 1px solid #454549; background: transparent; color: #d8d2c4; padding: 8px 14px; font-size: 12px; letter-spacing: .08em; cursor: pointer; border-radius: 1px; }
     .btn:hover { border-color: #b9b3a6; background: #1a1a1d; color: #fff; }
     .btn.dark { background: #e8e4da; color: #0a0a0b; border-color: #e8e4da; }
     .btn.danger { border-color: #5c3a36; color: #c98f86; }
     .btn.ok { border-color: #4a5342; color: #b9c2ad; }
-    .stats { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); margin-bottom: 24px; }
-    .stat { padding: 16px 18px; border-right: 1px solid var(--line); }
+    .btn.sm { padding: 4px 9px; font-size: 11px; }
+    .btn:disabled { opacity: .4; cursor: default; }
+    .stats { display: grid; grid-template-columns: repeat(6, 1fr); border: 1px solid var(--line); margin-bottom: 18px; }
+    .stat { padding: 14px 15px; border-right: 1px solid var(--line); }
     .stat:last-child { border-right: 0; }
-    .stat b { display: block; font-family: var(--serif); font-size: 30px; font-weight: 500; color: #f0ece3; line-height: 1.1; }
-    .stat span { font-size: 10px; color: #7d7970; letter-spacing: .16em; }
-    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
-    .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: #8f8b82; padding: 10px 16px; font-size: 13px; letter-spacing: .12em; cursor: pointer; }
+    .stat b { display: block; font-family: var(--serif); font-size: 26px; font-weight: 500; color: #f0ece3; line-height: 1.1; }
+    .stat span { font-size: 10px; color: #7d7970; letter-spacing: .14em; }
+    .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+    .toolbar input, .toolbar select, .field input, .field textarea, .field select, .login-panel input {
+      background: #0a0a0b; border: 1px solid #36363a; color: #ece8df; padding: 9px 11px; font-size: 12px; border-radius: 1px; outline: none;
+    }
+    .toolbar input { flex: 1; min-width: 200px; }
+    .toolbar input:focus, .field input:focus, .field textarea:focus, .field select:focus { border-color: #77736b; }
+    .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 18px; flex-wrap: wrap; }
+    .tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: #8f8b82; padding: 9px 14px; font-size: 12px; letter-spacing: .08em; cursor: pointer; }
     .tabs button.on { color: #f0ece3; border-bottom-color: #b9b3a6; }
-    .list { display: grid; gap: 14px; }
-    .card { border: 1px solid var(--line); background: #0e0e10; padding: 20px; }
+    .list { display: grid; gap: 12px; }
+    .card { border: 1px solid var(--line); background: #0e0e10; padding: 18px; }
     .card .head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .card .title { font-family: var(--serif); font-size: 19px; color: #f0ece3; letter-spacing: .05em; }
-    .card .meta { font-size: 11px; color: #7d7970; margin-top: 6px; letter-spacing: .06em; }
-    .card .body { margin-top: 14px; color: #b9b4a8; font-size: 13px; line-height: 1.9; white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto; border-left: 1px solid #2a2a2d; padding-left: 14px; }
-    .card .cover { margin-top: 12px; max-height: 220px; overflow: hidden; border: 1px solid #2a2a2d; }
-    .card .cover img { width: 100%; max-height: 220px; object-fit: cover; display: block; }
-    .card .actions { display: flex; gap: 8px; align-items: center; margin-top: 16px; flex-wrap: wrap; }
-    .card .actions input { flex: 1; min-width: 180px; background: #0a0a0b; border: 1px solid #333336; color: #e8e4da; padding: 8px 10px; font-size: 12px; }
-    .badge { font-size: 10px; letter-spacing: .12em; border: 1px solid #3a3a3e; padding: 3px 8px; color: #a7a297; white-space: nowrap; }
+    .card .title { font-family: var(--serif); font-size: 18px; color: #f0ece3; letter-spacing: .04em; }
+    .card .meta { font-size: 11px; color: #7d7970; margin-top: 6px; letter-spacing: .04em; line-height: 1.7; }
+    .card .body { margin-top: 12px; color: #b9b4a8; font-size: 12px; line-height: 1.8; white-space: pre-wrap; word-break: break-word; max-height: 160px; overflow: auto; border-left: 1px solid #2a2a2d; padding-left: 12px; }
+    .card .cover { margin-top: 10px; max-height: 180px; overflow: hidden; border: 1px solid #2a2a2d; }
+    .card .cover img { width: 100%; max-height: 180px; object-fit: cover; display: block; }
+    .actions { display: flex; gap: 7px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+    .actions input { flex: 1; min-width: 150px; background: #0a0a0b; border: 1px solid #333336; color: #e8e4da; padding: 7px 9px; font-size: 11px; }
+    .badge { font-size: 10px; letter-spacing: .1em; border: 1px solid #3a3a3e; padding: 2px 7px; color: #a7a297; white-space: nowrap; }
     .badge.pending { color: #c9b98f; border-color: #5c513c; }
     .badge.approved { color: #b9c2ad; border-color: #4a5342; }
-    .badge.rejected { color: #c98f86; border-color: #5c3a36; }
-    .empty { text-align: center; color: #6f6b63; border: 1px dashed #2e2e31; padding: 50px 20px; font-size: 13px; letter-spacing: .1em; }
-    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
-    .login-panel { width: 100%; max-width: 440px; border: 1px solid #3a3a3e; background: #0e0e10; padding: 36px 32px; }
-    .login-panel h1 { font-family: var(--serif); font-size: 26px; font-weight: 500; letter-spacing: .14em; margin: 0 0 10px; }
-    .login-panel p { color: #8f8b82; font-size: 12px; line-height: 1.9; margin: 0 0 22px; }
-    .login-panel label { display: block; font-size: 11px; color: #8f8b82; letter-spacing: .16em; margin-bottom: 8px; }
-    .login-panel input { width: 100%; background: #0a0a0b; border: 1px solid #36363a; color: #ece8df; padding: 12px; font-size: 14px; letter-spacing: .08em; }
-    .login-panel .msg { color: #c98f86; font-size: 12px; min-height: 18px; margin-top: 10px; }
-    .bind-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
-    .bind-form { border: 1px solid var(--line); background: #0e0e10; padding: 18px; }
-    .bind-form .row { display: flex; gap: 8px; margin-bottom: 10px; }
-    .bind-form input, .bind-form select { flex: 1; background: #0a0a0b; border: 1px solid #333336; color: #e8e4da; padding: 9px 10px; font-size: 12px; }
-    .member-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    .member-table th, .member-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #232326; color: #b9b4a8; }
-    .member-table th { color: #7d7970; font-weight: 500; font-size: 10px; letter-spacing: .12em; }
-    .member-table .qq { color: #d8d2c4; letter-spacing: .06em; }
-    .member-table .bound { color: #b9c2ad; }
-    .hint { font-size: 11px; color: #6f6b63; line-height: 1.8; }
-    .toast { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%) translateY(14px); background: #17171a; border: 1px solid #454549; color: #ece8df; padding: 11px 20px; font-size: 12px; letter-spacing: .08em; opacity: 0; transition: .3s; pointer-events: none; z-index: 9999; }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .badge.rejected, .badge.removed { color: #c98f86; border-color: #5c3a36; }
+    .badge.blocked { color: #c98f86; border-color: #5c3a36; }
+    .badge.admin { color: #c9c3b6; border-color: #55524c; }
+    .empty { text-align: center; color: #6f6b63; border: 1px dashed #2e2e31; padding: 46px 20px; font-size: 13px; letter-spacing: .08em; }
     .hidden { display: none !important; }
-    @media (max-width: 800px) { .stats { grid-template-columns: 1fr 1fr; } .stat { border-bottom: 1px solid var(--line); } .bind-grid { grid-template-columns: 1fr; } .review-top h1 { font-size: 22px; } }
+    .login-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .login-panel { width: 100%; max-width: 450px; border: 1px solid #3a3a3e; background: #0e0e10; padding: 34px 30px; }
+    .login-panel h1 { font-family: var(--serif); font-size: 25px; font-weight: 500; letter-spacing: .14em; margin: 0 0 10px; }
+    .login-panel p { color: #8f8b82; font-size: 12px; line-height: 1.9; margin: 0 0 20px; }
+    .login-panel label, .field label { display: block; font-size: 10px; color: #8f8b82; letter-spacing: .14em; margin-bottom: 6px; }
+    .login-panel .msg { color: #c98f86; font-size: 12px; min-height: 18px; margin-top: 9px; line-height: 1.7; }
+    .field { margin-bottom: 12px; }
+    .field input, .field textarea, .field select { width: 100%; }
+    .field textarea { min-height: 110px; resize: vertical; line-height: 1.8; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .member-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .member-table th, .member-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #232326; color: #b9b4a8; vertical-align: top; }
+    .member-table th { color: #7d7970; font-weight: 500; font-size: 10px; letter-spacing: .1em; }
+    .member-table .qq { color: #d8d2c4; letter-spacing: .05em; }
+    .member-table .mono { font-family: ui-monospace, Consolas, monospace; color: #d8d2c4; }
+    .hint { font-size: 11px; color: #6f6b63; line-height: 1.8; }
+    .toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%) translateY(12px); background: #17171a; border: 1px solid #454549; color: #ece8df; padding: 10px 18px; font-size: 12px; letter-spacing: .06em; opacity: 0; transition: .3s; pointer-events: none; z-index: 10001; max-width: 90vw; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .modal { position: fixed; inset: 0; z-index: 10000; display: none; align-items: center; justify-content: center; padding: 18px; background: rgba(0,0,0,.75); }
+    .modal.open { display: flex; }
+    .modal .panel { width: 100%; max-width: 720px; max-height: 90vh; overflow: auto; background: #0e0e10; border: 1px solid #454549; padding: 24px; position: relative; }
+    .modal .x { position: absolute; top: 10px; right: 14px; background: none; border: 0; color: #8f8b82; font-size: 22px; cursor: pointer; }
+    .modal h3 { font-family: var(--serif); font-size: 21px; font-weight: 500; margin: 0 0 6px; letter-spacing: .1em; }
+    .modal .sub { font-size: 11px; color: #7d7970; margin-bottom: 16px; line-height: 1.7; }
+    .search-results { border: 1px solid #454549; background: #0e0e10; padding: 14px; margin-bottom: 16px; }
+    .search-results h4 { margin: 10px 0 6px; font-size: 11px; letter-spacing: .14em; color: #8f8b82; font-weight: 500; }
+    .search-results .hit { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px dashed #232326; font-size: 12px; color: #b9b4a8; }
+    .user-row { display: grid; grid-template-columns: 1.2fr .8fr .8fr 1.2fr auto; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px dashed #232326; font-size: 12px; }
+    .user-row .nm { color: #f0ece3; }
+    .user-row .sub { color: #7d7970; font-size: 10px; letter-spacing: .04em; }
+    .user-row select { background: #0a0a0b; border: 1px solid #333336; color: #d8d2c4; padding: 5px; font-size: 11px; max-width: 150px; }
+    @media (max-width: 800px) {
+      .stats { grid-template-columns: 1fr 1fr; }
+      .stat { border-bottom: 1px solid var(--line); }
+      .review-top h1 { font-size: 22px; }
+      .grid2 { grid-template-columns: 1fr; }
+      .user-row { grid-template-columns: 1fr; gap: 6px; }
+    }
   </style>
 </head>
 <body>
   <div id="loginView" class="login-wrap">
     <div class="login-panel">
-      <div style="font-size:10px;letter-spacing:.4em;color:#7d7970;margin-bottom:14px;">ADMIN REVIEW · 审核站</div>
-      <h1>管理员登录</h1>
-      <p>请输入桌面上的管理员密钥文件中的密钥。该密钥仅用于审核站，请勿外传。</p>
-      <label for="keyInput">管理员密钥</label>
-      <input id="keyInput" type="password" placeholder="ACNS-XXXX-XXXX-XXXX-XXXX" autocomplete="current-password">
-      <div class="msg" id="loginMsg"></div>
-      <button class="btn dark" id="loginBtn" style="width:100%;margin-top:16px;padding:12px;">进入审核站</button>
-      <div class="hint" style="margin-top:16px;">密钥文件位置：桌面「极光创工作室-审核密钥.txt」</div>
+      <div style="font-size:10px;letter-spacing:.4em;color:#7d7970;margin-bottom:14px;">ADMIN · 管理后台</div>
+      <h1>白名单登录</h1>
+      <p>管理员密钥已停用。请使用白名单中的 QQ 邮箱获取验证码登录；白名单包含工作室高管与官网负责人。</p>
+      <div id="loginStep1">
+        <label for="loginEmail">QQ 邮箱</label>
+        <input id="loginEmail" type="email" placeholder="123456@qq.com" autocomplete="username">
+        <div class="msg" id="loginMsg"></div>
+        <button class="btn dark" id="sendCodeBtn" style="width:100%;margin-top:14px;padding:11px;">获取验证码</button>
+      </div>
+      <div id="loginStep2" class="hidden">
+        <label for="loginCode">6 位验证码</label>
+        <div style="display:flex;gap:8px;">
+          <input id="loginCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" style="flex:1;">
+          <button class="btn" id="resendBtn" disabled>重发</button>
+        </div>
+        <div class="msg" id="loginMsg2"></div>
+        <button class="btn dark" id="verifyBtn" style="width:100%;margin-top:14px;padding:11px;">登录管理后台</button>
+      </div>
+      <div class="hint" style="margin-top:16px;">登录地址：https://jgcgzs.github.io/acns/review/<br>如白名单未包含你，请联系室长或官网负责人。</div>
     </div>
   </div>
 
   <div id="dashView" class="review-shell hidden">
     <div class="review-top">
       <div>
-        <h1>审核站</h1>
-        <div class="sub">极光创工作室 · 国家公祭日版 · 投稿与公祭留言审核</div>
+        <h1>管理后台</h1>
+        <div class="sub" id="adminWho">极光创工作室 · 国家公祭日版</div>
       </div>
       <div class="right">
         <a class="btn" href="https://jgcgzs.github.io/acns/" style="text-decoration:none;">返回站点</a>
@@ -91,38 +130,89 @@
       </div>
     </div>
 
+    <div class="toolbar">
+      <input id="globalSearch" placeholder="快速搜索：成员编号 / QQ / 动态或地图编号 / 用户邮箱">
+      <button class="btn dark" id="searchBtn">搜索</button>
+      <button class="btn" id="clearSearch">清空</button>
+    </div>
+    <div id="searchResults" class="search-results hidden"></div>
+
     <div class="stats" id="stats"></div>
 
     <div class="tabs">
       <button class="on" data-tab="posts">投稿审核 <span id="pendingPosts"></span></button>
+      <button data-tab="content">内容管理</button>
+      <button data-tab="members">成员管理</button>
+      <button data-tab="users">用户管理</button>
+      <button data-tab="whitelist">白名单</button>
       <button data-tab="messages">公祭留言 <span id="pendingMessages"></span></button>
-      <button data-tab="bindings">成员绑定</button>
     </div>
 
-    <div id="tab-posts" class="list"></div>
-    <div id="tab-messages" class="list hidden"></div>
-    <div id="tab-bindings" class="hidden">
-      <div class="bind-grid">
-        <div class="bind-form">
-          <div style="font-family:var(--serif);font-size:17px;margin-bottom:6px;">绑定 QQ 与成员</div>
-          <div class="hint" style="margin-bottom:14px;">当成员档案中未登记 QQ 时，可在这里手动绑定。登录时用 QQ 邮箱前的 QQ 号匹配。</div>
-          <div class="row"><input id="bindQQ" placeholder="QQ 号，例如 123456789" inputmode="numeric"></div>
-          <div class="row"><select id="bindMember"></select></div>
-          <button class="btn dark" id="bindBtn" style="width:100%;">保存绑定</button>
-          <div class="hint" id="bindMsg" style="margin-top:10px;"></div>
-        </div>
-        <div class="bind-form">
-          <div style="font-family:var(--serif);font-size:17px;margin-bottom:10px;">当前绑定</div>
-          <div id="bindingList" class="hint">加载中…</div>
-        </div>
+    <div id="tab-posts">
+      <div class="toolbar">
+        <select id="postStatus">
+          <option value="pending">待审核</option>
+          <option value="approved">已发布</option>
+          <option value="removed">已下架</option>
+          <option value="rejected">已驳回</option>
+          <option value="all">全部</option>
+        </select>
+        <span class="hint">可编辑、通过、驳回、下架、恢复成员投稿。</span>
       </div>
-      <div class="bind-form" style="margin-top:18px;">
-        <div style="font-family:var(--serif);font-size:17px;margin-bottom:10px;">成员档案 QQ 一览</div>
-        <div style="max-height:420px;overflow:auto;"><table class="member-table" id="memberTable"></table></div>
+      <div class="list" id="postList"></div>
+    </div>
+
+    <div id="tab-content" class="hidden">
+      <div class="toolbar">
+        <select id="contentType"><option value="maps">地图库</option><option value="blogs">动态库</option></select>
+        <input id="contentSearch" placeholder="按编号或标题检索">
+        <button class="btn" id="contentSearchBtn">检索</button>
       </div>
+      <div class="list" id="contentList"></div>
+    </div>
+
+    <div id="tab-members" class="hidden">
+      <div class="toolbar">
+        <input id="memberSearch" placeholder="按成员编号、姓名、QQ 检索">
+        <button class="btn" id="memberSearchBtn">检索</button>
+      </div>
+      <div class="list" id="memberList"></div>
+    </div>
+
+    <div id="tab-users" class="hidden">
+      <div class="toolbar">
+        <input id="userSearch" placeholder="按 QQ、邮箱、昵称检索">
+        <button class="btn" id="userSearchBtn">检索</button>
+      </div>
+      <div class="list" id="userList"></div>
+    </div>
+
+    <div id="tab-whitelist" class="hidden">
+      <div class="card" style="margin-bottom:14px;">
+        <div class="title" style="font-size:16px;margin-bottom:10px;">新增白名单</div>
+        <div class="grid2">
+          <div class="field"><label>QQ 邮箱</label><input id="wlEmail" placeholder="123456@qq.com"></div>
+          <div class="field"><label>显示名称</label><input id="wlName" placeholder="姓名/职位"></div>
+          <div class="field"><label>职位</label><input id="wlRole" placeholder="室长 / 管理组组长 / 官网负责人"></div>
+          <div class="field"><label>关联成员（可选）</label><select id="wlMember"></select></div>
+        </div>
+        <button class="btn dark" id="wlAdd">加入白名单</button>
+        <div class="hint" id="wlMsg" style="margin-top:8px;"></div>
+      </div>
+      <div class="list" id="whitelistList"></div>
+    </div>
+
+    <div id="tab-messages" class="hidden">
+      <div class="list" id="messageList"></div>
     </div>
   </div>
 
+  <div class="modal" id="editorModal">
+    <div class="panel">
+      <button class="x" data-close>&times;</button>
+      <div id="editorBody"></div>
+    </div>
+  </div>
   <div class="toast" id="toast"></div>
 
   <script src="../config.js"></script>
@@ -133,159 +223,336 @@
       var TOKEN_KEY = 'acns_review_token';
       var token = sessionStorage.getItem(TOKEN_KEY) || '';
       var tab = 'posts';
+      var allMembers = [];
 
-      function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function $(id) { return document.getElementById(id); }
-      function toast(text) { var el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2600); }
+      function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
       function fmt(ts) { if (!ts) return ''; var d = new Date(ts); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0') + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
-
+      function toast(text) { var el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2600); }
+      function showLogin() { $('loginView').classList.remove('hidden'); $('dashView').classList.add('hidden'); }
+      function showDash() { $('loginView').classList.add('hidden'); $('dashView').classList.remove('hidden'); }
+      function handleErr(err) {
+        if (err && err.status === 401) { token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); toast('登录已过期'); }
+        else toast(err && err.message ? err.message : '操作失败');
+      }
       function api(path, options) {
         options = options || {};
         var headers = Object.assign({ 'Content-Type': 'application/json' }, options.headers || {});
         if (token) headers.Authorization = 'Bearer ' + token;
         return fetch((API || '') + path, Object.assign({}, options, { headers: headers, credentials: 'same-origin' })).then(function (res) {
-          return res.text().then(function (t) {
-            var d = {}; try { d = t ? JSON.parse(t) : {}; } catch (e) { d = { error: t }; }
+          return res.text().then(function (text) {
+            var d = {}; try { d = text ? JSON.parse(text) : {}; } catch (e) { d = { error: text || '服务返回异常' }; }
             if (!res.ok) { var err = new Error(d.error || ('HTTP ' + res.status)); err.status = res.status; throw err; }
             return d;
           });
         });
       }
 
-      function showLogin() { $('loginView').classList.remove('hidden'); $('dashView').classList.add('hidden'); }
-      function showDash() { $('loginView').classList.add('hidden'); $('dashView').classList.remove('hidden'); }
+      /* ---------------- 登录 ---------------- */
+      function sendCode() {
+        var email = $('loginEmail').value.trim().toLowerCase();
+        if (!/^\d{5,12}@qq\.com$/.test(email)) { $('loginMsg').textContent = '请填写 QQ 邮箱'; return; }
+        $('sendCodeBtn').disabled = true; $('sendCodeBtn').textContent = '发送中…';
+        api('/api/review/send-code', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function (d) {
+          $('loginStep1').classList.add('hidden'); $('loginStep2').classList.remove('hidden');
+          $('loginMsg2').textContent = '验证码已发送，10 分钟内有效。' + (d.name ? '白名单：' + d.name : '');
+          startResend(60); $('loginCode').focus();
+        }).catch(function (err) { $('loginMsg').textContent = err.message; })
+          .finally(function () { $('sendCodeBtn').disabled = false; $('sendCodeBtn').textContent = '获取验证码'; });
+      }
+      var resendTimer = null;
+      function startResend(sec) {
+        var btn = $('resendBtn'); btn.disabled = true; btn.textContent = sec + 's';
+        clearInterval(resendTimer);
+        resendTimer = setInterval(function () { sec--; if (sec <= 0) { clearInterval(resendTimer); btn.disabled = false; btn.textContent = '重发'; } else btn.textContent = sec + 's'; }, 1000);
+      }
+      function verify() {
+        var email = $('loginEmail').value.trim().toLowerCase();
+        var code = $('loginCode').value.trim();
+        if (!/^\d{6}$/.test(code)) { $('loginMsg2').textContent = '请输入 6 位验证码'; return; }
+        $('verifyBtn').disabled = true; $('verifyBtn').textContent = '验证中…';
+        api('/api/review/verify', { method: 'POST', body: JSON.stringify({ email: email, code: code }) }).then(function (d) {
+          token = d.token; sessionStorage.setItem(TOKEN_KEY, token);
+          showDash(); $('adminWho').textContent = '当前管理员：' + d.name + ' · ' + d.role;
+          loadAll();
+        }).catch(function (err) { $('loginMsg2').textContent = err.message; })
+          .finally(function () { $('verifyBtn').disabled = false; $('verifyBtn').textContent = '登录管理后台'; });
+      }
+      $('sendCodeBtn').addEventListener('click', sendCode);
+      $('verifyBtn').addEventListener('click', verify);
+      $('loginCode').addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
+      $('resendBtn').addEventListener('click', function () { $('loginStep2').classList.add('hidden'); $('loginStep1').classList.remove('hidden'); sendCode(); });
+      $('logoutBtn').addEventListener('click', function () { token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); });
 
-      $('loginBtn').addEventListener('click', function () {
-        var key = $('keyInput').value.trim();
-        if (!key) { $('loginMsg').textContent = '请输入管理员密钥'; return; }
-        $('loginBtn').disabled = true; $('loginBtn').textContent = '验证中…';
-        api('/api/review/login', { method: 'POST', body: JSON.stringify({ key: key }) }).then(function (d) {
-          token = d.token; sessionStorage.setItem(TOKEN_KEY, token); showDash(); loadAll(); $('keyInput').value = ''; $('loginMsg').textContent = '';
-        }).catch(function (err) {
-          $('loginMsg').textContent = err.message || '登录失败';
-        }).finally(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = '进入审核站'; });
-      });
-      $('keyInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('loginBtn').click(); });
-
-      $('logoutBtn').addEventListener('click', function () {
-        token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); toast('已退出审核站');
-      });
-      $('refreshBtn').addEventListener('click', loadAll);
-
+      /* ---------------- 标签 ---------------- */
       document.querySelectorAll('.tabs button').forEach(function (b) {
         b.addEventListener('click', function () {
           tab = b.dataset.tab;
           document.querySelectorAll('.tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-          ['posts', 'messages', 'bindings'].forEach(function (t) {
-            $('tab-' + t).classList.toggle('hidden', t !== tab);
-          });
-          if (tab === 'bindings') loadBindings();
+          ['posts', 'content', 'members', 'users', 'whitelist', 'messages'].forEach(function (t) { $('tab-' + t).classList.toggle('hidden', t !== tab); });
+          if (tab === 'posts') loadPosts();
+          if (tab === 'content') loadContent();
+          if (tab === 'members') loadMembers();
+          if (tab === 'users') loadUsers();
+          if (tab === 'whitelist') loadWhitelist();
+          if (tab === 'messages') loadMessages();
         });
       });
 
+      /* ---------------- 公共 ---------------- */
       function loadAll() {
         api('/api/review/stats').then(function (s) {
           $('stats').innerHTML = [
             '<div class="stat"><b>' + s.posts.pending + '</b><span>待审核投稿</span></div>',
-            '<div class="stat"><b>' + s.posts.approved + '</b><span>已发布投稿</span></div>',
-            '<div class="stat"><b>' + s.messages.pending + '</b><span>待审核留言</span></div>',
-            '<div class="stat"><b>' + s.members.withQQ + '</b><span>档案含QQ成员</span></div>',
-            '<div class="stat"><b>' + ((s.tributes.flower || 0) + (s.tributes.candle || 0) + (s.tributes.bell || 0)) + '</b><span>累计致哀</span></div>'
+            '<div class="stat"><b>' + s.posts.approved + '</b><span>已发布</span></div>',
+            '<div class="stat"><b>' + s.users.total + '</b><span>注册用户</span></div>',
+            '<div class="stat"><b>' + s.users.blocked + '</b><span>已拉黑</span></div>',
+            '<div class="stat"><b>' + s.members.total + '</b><span>成员档案</span></div>',
+            '<div class="stat"><b>' + s.whitelist + '</b><span>白名单</span></div>'
           ].join('');
           $('pendingPosts').textContent = s.posts.pending ? '(' + s.posts.pending + ')' : '';
           $('pendingMessages').textContent = s.messages.pending ? '(' + s.messages.pending + ')' : '';
-        }).catch(handle401);
-        loadPosts();
-        loadMessages();
-        if (tab === 'bindings') loadBindings();
+        }).catch(handleErr);
+        api('/api/review/members').then(function (d) { allMembers = d.members || []; fillMemberSelects(); }).catch(handleErr);
+        if (tab === 'posts') loadPosts();
+        if (tab === 'content') loadContent();
+        if (tab === 'members') loadMembers();
+        if (tab === 'users') loadUsers();
+        if (tab === 'whitelist') loadWhitelist();
+        if (tab === 'messages') loadMessages();
       }
-
-      function handle401(err) {
-        if (err && err.status === 401) { token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); toast('登录已过期，请重新登录'); }
-        else if (err) toast(err.message || '加载失败');
+      function fillMemberSelects() {
+        var html = '<option value="">不关联</option>' + allMembers.map(function (m) { return '<option value="' + esc(m.name) + '">' + esc(m.name) + ' · ' + esc(m.role || '') + '</option>'; }).join('');
+        ['wlMember'].forEach(function (id) { if ($(id)) $(id).innerHTML = html; });
       }
+      $('refreshBtn').addEventListener('click', loadAll);
 
+      /* ---------------- 搜索 ---------------- */
+      function search() {
+        var q = $('globalSearch').value.trim(); if (!q) return;
+        api('/api/review/search?q=' + encodeURIComponent(q)).then(function (d) {
+          var html = '<h4>成员（姓名 / 编号 / QQ）</h4>' + (d.members.length ? d.members.map(function (m) {
+            return '<div class="hit"><span>' + esc(m.name) + ' · 编号 ' + esc(m.id || '—') + ' · QQ ' + esc(m.qq || '—') + '</span><button class="btn sm" data-member="' + esc(m.name) + '">编辑成员</button></div>';
+          }).join('') : '<div class="hint">无</div>');
+          html += '<h4>用户（QQ / 邮箱）</h4>' + (d.users.length ? d.users.map(function (u) {
+            return '<div class="hit"><span>' + esc(u.name) + ' · ' + esc(u.email) + ' · ' + esc(u.role) + (u.status === 'blocked' ? ' · 已拉黑' : '') + '</span><button class="btn sm" data-user="' + esc(u.qq) + '">用户管理</button></div>';
+          }).join('') : '<div class="hint">无</div>');
+          html += '<h4>动态 / 地图（编号）</h4>' + (d.content.length ? d.content.map(function (c) {
+            return '<div class="hit"><span>' + (c.type === 'maps' ? '地图' : '动态') + ' #' + esc(c.number) + ' · ' + esc(c.title) + (c.hidden ? ' · 已下架' : '') + '</span><button class="btn sm" data-content-type="' + esc(c.type) + '" data-content-number="' + esc(c.number) + '">编辑内容</button></div>';
+          }).join('') : '<div class="hint">无</div>');
+          html += '<h4>投稿</h4>' + (d.posts.length ? d.posts.map(function (p) {
+            return '<div class="hit"><span>#' + esc(p.id) + ' · ' + esc(p.title) + ' · ' + esc(p.status) + '</span><button class="btn sm" data-post="' + esc(p.id) + '">编辑投稿</button></div>';
+          }).join('') : '<div class="hint">无</div>');
+          $('searchResults').innerHTML = html; $('searchResults').classList.remove('hidden');
+          $('searchResults').querySelectorAll('[data-member]').forEach(function (b) { b.addEventListener('click', function () { openMemberEditor(b.dataset.member); }); });
+          $('searchResults').querySelectorAll('[data-user]').forEach(function (b) { b.addEventListener('click', function () { $('userSearch').value = b.dataset.user; tab = 'users'; document.querySelector('[data-tab="users"]').click(); }); });
+          $('searchResults').querySelectorAll('[data-content-type]').forEach(function (b) { b.addEventListener('click', function () { openContentEditor(b.dataset.contentType, b.dataset.contentNumber); }); });
+          $('searchResults').querySelectorAll('[data-post]').forEach(function (b) { b.addEventListener('click', function () { openPostEditor(b.dataset.post); }); });
+        }).catch(handleErr);
+      }
+      $('searchBtn').addEventListener('click', search);
+      $('globalSearch').addEventListener('keydown', function (e) { if (e.key === 'Enter') search(); });
+      $('clearSearch').addEventListener('click', function () { $('globalSearch').value = ''; $('searchResults').classList.add('hidden'); });
+
+      /* ---------------- 投稿 ---------------- */
       function loadPosts() {
-        api('/api/review/posts?status=pending').then(function (d) {
-          var wrap = $('tab-posts');
-          if (!d.posts.length) { wrap.innerHTML = '<div class="empty">暂无待审核投稿。</div>'; return; }
+        var status = $('postStatus').value;
+        api('/api/review/posts?status=' + encodeURIComponent(status)).then(function (d) {
+          var wrap = $('postList');
+          if (!d.posts.length) { wrap.innerHTML = '<div class="empty">暂无投稿。</div>'; return; }
           wrap.innerHTML = d.posts.map(function (p) {
-            return '<div class="card" data-id="' + p.id + '">' +
-              '<div class="head"><div><div class="title">' + esc(p.title) + '</div><div class="meta">' + esc(p.author) + ' · ' + esc(p.category) + ' · ' + (p.kind === 'work' ? '作品' : '动态') + ' · ' + fmt(p.createdAt) + ' · QQ ' + esc(p.authorQQ) + '</div></div><span class="badge pending">待审核</span></div>' +
+            var acts = '';
+            if (p.status === 'pending') acts = '<button class="btn ok" data-act="approve" data-id="' + p.id + '">通过</button><button class="btn danger" data-act="reject" data-id="' + p.id + '">驳回</button>';
+            if (p.status === 'approved') acts = '<button class="btn danger" data-act="remove" data-id="' + p.id + '">下架</button>';
+            if (p.status === 'removed' || p.status === 'rejected') acts = '<button class="btn ok" data-act="restore" data-id="' + p.id + '">恢复上架</button>';
+            return '<div class="card"><div class="head"><div><div class="title">' + esc(p.title) + '</div><div class="meta">#' + p.id + ' · ' + esc(p.author) + ' · ' + esc(p.category) + ' · ' + (p.kind === 'map' ? '地图' : p.kind === 'work' ? '作品' : '动态') + ' · ' + fmt(p.createdAt) + ' · QQ ' + esc(p.authorQQ) + '</div></div><span class="badge ' + esc(p.status) + '">' + ({ pending: '待审核', approved: '已发布', rejected: '已驳回', removed: '已下架' }[p.status] || p.status) + '</span></div>' +
               (p.cover ? '<div class="cover"><img src="' + esc(p.cover) + '" alt=""></div>' : '') +
               '<div class="body">' + esc(p.content) + '</div>' +
-              (p.link ? '<div class="meta" style="margin-top:10px;">链接：<a href="' + esc(p.link) + '" target="_blank" rel="noopener" style="color:#b9b3a6;">' + esc(p.link) + '</a></div>' : '') +
-              '<div class="actions"><input placeholder="审核备注（可选）"><button class="btn ok" data-act="approve">通过并发布</button><button class="btn danger" data-act="reject">驳回</button></div></div>';
+              '<div class="actions">' + acts + '<button class="btn" data-edit="' + p.id + '">编辑</button><input placeholder="审核备注（可选）" data-note="' + p.id + '"></div></div>';
           }).join('');
           wrap.querySelectorAll('[data-act]').forEach(function (btn) {
             btn.addEventListener('click', function () {
-              var card = btn.closest('.card');
-              decision(card.dataset.id, btn.dataset.act, card.querySelector('input').value.trim(), btn);
+              var id = btn.dataset.id, action = btn.dataset.act;
+              var note = wrap.querySelector('[data-note="' + id + '"]')?.value || '';
+              btn.disabled = true;
+              api('/api/review/posts/' + id, { method: 'POST', body: JSON.stringify({ action: action, note: note }) }).then(function () { toast('操作成功'); loadAll(); }).catch(function (err) { btn.disabled = false; handleErr(err); });
             });
           });
-        }).catch(handle401);
+          wrap.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { openPostEditor(b.dataset.edit); }); });
+        }).catch(handleErr);
       }
+      $('postStatus').addEventListener('change', loadPosts);
 
-      function decision(id, action, note, btn) {
-        btn.disabled = true;
-        api('/api/review/posts/' + id, { method: 'POST', body: JSON.stringify({ action: action, note: note }) }).then(function () {
-          toast(action === 'approve' ? '已通过并发布' : '已驳回');
-          loadAll();
-        }).catch(function (err) { btn.disabled = false; handle401(err); });
-      }
-
-      function loadMessages() {
-        api('/api/review/messages?status=pending').then(function (d) {
-          var wrap = $('tab-messages');
-          if (!d.messages.length) { wrap.innerHTML = '<div class="empty">暂无待审核留言。</div>'; return; }
-          wrap.innerHTML = d.messages.map(function (m) {
-            return '<div class="card" data-id="' + m.id + '"><div class="head"><div><div class="title">' + esc(m.name || '匿名') + '</div><div class="meta">' + fmt(m.createdAt) + '</div></div><span class="badge pending">待审核</span></div><div class="body">' + esc(m.content) + '</div><div class="actions"><button class="btn ok" data-act="approve">通过</button><button class="btn danger" data-act="reject">驳回</button></div></div>';
+      /* ---------------- 内容 ---------------- */
+      function loadContent() {
+        var type = $('contentType').value, q = $('contentSearch').value.trim();
+        api('/api/review/content?type=' + encodeURIComponent(type) + '&q=' + encodeURIComponent(q)).then(function (d) {
+          var wrap = $('contentList');
+          if (!d.items.length) { wrap.innerHTML = '<div class="empty">暂无内容。</div>'; return; }
+          wrap.innerHTML = d.items.map(function (c) {
+            return '<div class="card"><div class="head"><div><div class="title">#' + esc(c.number) + ' · ' + esc(c.title) + '</div><div class="meta">' + esc(c.author) + ' · ' + esc(c.date) + '</div></div><span class="badge ' + (c.hidden ? 'removed' : 'approved') + '">' + (c.hidden ? '已下架' : '展示中') + '</span></div>' +
+              '<div class="body">' + esc(c.body) + '</div><div class="actions"><button class="btn" data-edit="' + esc(c.number) + '">编辑语法内容</button>' +
+              (c.hidden ? '<button class="btn ok" data-hide="' + esc(c.number) + '" data-hidden="0">恢复上架</button>' : '<button class="btn danger" data-hide="' + esc(c.number) + '" data-hidden="1">下架</button>') + '</div></div>';
           }).join('');
-          wrap.querySelectorAll('[data-act]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              var card = btn.closest('.card');
-              api('/api/review/messages/' + card.dataset.id, { method: 'POST', body: JSON.stringify({ action: btn.dataset.act }) }).then(function () {
-                toast(btn.dataset.act === 'approve' ? '留言已通过' : '留言已驳回'); loadAll();
-              }).catch(handle401);
+          wrap.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { openContentEditor(type, b.dataset.edit); }); });
+          wrap.querySelectorAll('[data-hide]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              api('/api/review/content/hide', { method: 'POST', body: JSON.stringify({ type: type, number: b.dataset.hide, hidden: b.dataset.hidden === '1' }) }).then(function () { toast('已更新展示状态'); loadContent(); }).catch(handleErr);
             });
           });
-        }).catch(handle401);
+        }).catch(handleErr);
       }
+      $('contentType').addEventListener('change', loadContent);
+      $('contentSearchBtn').addEventListener('click', loadContent);
 
-      function loadBindings() {
-        api('/api/review/members').then(function (d) {
-          $('bindMember').innerHTML = d.members.map(function (m) { return '<option value="' + esc(m.name) + '">' + esc(m.name) + (m.role ? ' · ' + esc(m.role) : '') + '</option>'; }).join('');
-          var entries = Object.keys(d.bindings);
-          $('bindingList').innerHTML = entries.length ? entries.map(function (qq) {
-            return '<div style="display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #232326;"><span>' + esc(qq) + ' → ' + esc(d.bindings[qq]) + '</span><button class="btn danger" data-del="' + esc(qq) + '" style="padding:2px 8px;">解除</button></div>';
-          }).join('') : '暂无手动绑定。';
-          $('bindingList').querySelectorAll('[data-del]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-              api('/api/review/bindings/' + encodeURIComponent(btn.dataset.del), { method: 'DELETE' }).then(function () { toast('已解除绑定'); loadBindings(); }).catch(handle401);
-            });
-          });
-          $('memberTable').innerHTML = '<tr><th>成员</th><th>组别</th><th>档案 QQ</th><th>说明</th></tr>' + d.members.map(function (m) {
-            return '<tr><td>' + esc(m.name) + '<br><span style="color:#6f6b63;font-size:10px;">' + esc(m.role || '') + '</span></td><td>' + esc((m.groups || []).join(' / ')) + '</td><td class="qq">' + (m.qq ? esc(m.qq) : '<span style="color:#6f6b63;">未登记</span>') + '</td><td>' + (m.boundQQ ? '<span class="bound">手动绑定 ' + esc(m.boundQQ) + '</span>' : (m.qq ? '档案头像 QQ' : '需手动绑定')) + '</td></tr>';
+      /* ---------------- 成员 ---------------- */
+      function loadMembers() {
+        var q = $('memberSearch').value.trim();
+        api('/api/review/members?q=' + encodeURIComponent(q)).then(function (d) {
+          var wrap = $('memberList');
+          wrap.innerHTML = d.members.length ? '<div class="card"><table class="member-table"><tr><th>成员</th><th>编号</th><th>QQ</th><th>组别</th><th>操作</th></tr>' + d.members.map(function (m) {
+            return '<tr><td>' + esc(m.name) + '<br><span class="hint">' + esc(m.role || '') + '</span></td><td class="mono">' + esc(m.id || '—') + '</td><td class="qq">' + esc(m.qq || '未绑定') + '</td><td>' + esc((m.groups || []).join(' / ')) + '</td><td><button class="btn sm" data-edit="' + esc(m.name) + '">编辑</button></td></tr>';
+          }).join('') + '</table></div>' : '<div class="empty">没有匹配成员。</div>';
+          wrap.querySelectorAll('[data-edit]').forEach(function (b) { b.addEventListener('click', function () { openMemberEditor(b.dataset.edit); }); });
+        }).catch(handleErr);
+      }
+      $('memberSearchBtn').addEventListener('click', loadMembers);
+
+      /* ---------------- 用户 ---------------- */
+      function loadUsers() {
+        var q = $('userSearch').value.trim();
+        api('/api/review/users?q=' + encodeURIComponent(q)).then(function (d) {
+          var wrap = $('userList');
+          if (!d.users.length) { wrap.innerHTML = '<div class="empty">暂无用户。</div>'; return; }
+          wrap.innerHTML = d.users.map(function (u) {
+            var opts = '<option value="">选择成员</option>' + allMembers.map(function (m) { return '<option value="' + esc(m.name) + '"' + (u.memberName === m.name ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('');
+            return '<div class="card"><div class="user-row"><div><div class="nm">' + esc(u.name) + (u.role === 'member' ? ' <span class="badge approved">成员</span>' : ' <span class="badge">普通用户</span>') + (u.status === 'blocked' ? ' <span class="badge blocked">已拉黑</span>' : '') + '</div><div class="sub">QQ ' + esc(u.qq) + ' · ' + esc(u.email) + ' · 最近登录 ' + (u.lastLogin ? fmt(u.lastLogin) : '从未') + '</div></div><div>' + esc(u.memberName || '未绑定成员') + '</div><div>' + (u.member ? '编号 ' + esc(u.member.id || '—') : '—') + '</div><div><select data-member-select="' + esc(u.qq) + '">' + opts + '</select></div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn sm ok" data-promote="' + esc(u.qq) + '">转为成员</button><button class="btn sm" data-demote="' + esc(u.qq) + '">转为普通用户</button><button class="btn sm ' + (u.status === 'blocked' ? 'ok' : 'danger') + '" data-block="' + esc(u.qq) + '" data-blocked="' + (u.status === 'blocked' ? '0' : '1') + '">' + (u.status === 'blocked' ? '解除拉黑' : '拉黑') + '</button></div></div></div>';
           }).join('');
-        }).catch(handle401);
+          wrap.querySelectorAll('[data-promote]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var qq = b.dataset.promote; var sel = wrap.querySelector('[data-member-select="' + qq + '"]'); var memberName = sel.value;
+              if (!memberName) { toast('请先选择要绑定的成员'); return; }
+              api('/api/review/users/' + encodeURIComponent(qq) + '/role', { method: 'POST', body: JSON.stringify({ role: 'member', memberName: memberName }) }).then(function () { toast('已转为成员'); loadUsers(); }).catch(handleErr);
+            });
+          });
+          wrap.querySelectorAll('[data-demote]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              api('/api/review/users/' + encodeURIComponent(b.dataset.demote) + '/role', { method: 'POST', body: JSON.stringify({ role: 'user' }) }).then(function () { toast('已转为普通用户'); loadUsers(); }).catch(handleErr);
+            });
+          });
+          wrap.querySelectorAll('[data-block]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              var blocked = b.dataset.blocked === '1';
+              api('/api/review/users/' + encodeURIComponent(b.dataset.block) + '/block', { method: 'POST', body: JSON.stringify({ blocked: blocked }) }).then(function () { toast(blocked ? '已拉黑' : '已解除拉黑'); loadUsers(); }).catch(handleErr);
+            });
+          });
+        }).catch(handleErr);
       }
+      $('userSearchBtn').addEventListener('click', loadUsers);
 
-      $('bindBtn').addEventListener('click', function () {
-        var qq = $('bindQQ').value.trim();
-        var memberName = $('bindMember').value;
-        if (!/^\d{5,12}$/.test(qq)) { $('bindMsg').textContent = 'QQ 号格式不正确'; return; }
-        api('/api/review/bindings', { method: 'POST', body: JSON.stringify({ qq: qq, memberName: memberName }) }).then(function () {
-          $('bindMsg').textContent = '已绑定：' + qq + ' → ' + memberName;
-          $('bindQQ').value = '';
-          loadBindings();
-        }).catch(function (err) { $('bindMsg').textContent = err.message; });
+      /* ---------------- 白名单 ---------------- */
+      function loadWhitelist() {
+        api('/api/review/whitelist').then(function (d) {
+          var wrap = $('whitelistList');
+          wrap.innerHTML = d.whitelist.length ? d.whitelist.map(function (w) {
+            return '<div class="card"><div class="head"><div><div class="title" style="font-size:16px;">' + esc(w.name || w.email) + '</div><div class="meta">' + esc(w.email) + ' · ' + esc(w.role || '管理员') + (w.memberName ? ' · 关联 ' + esc(w.memberName) : '') + '</div></div><button class="btn sm danger" data-del="' + esc(w.email) + '">移除</button></div></div>';
+          }).join('') : '<div class="empty">白名单为空。</div>';
+          wrap.querySelectorAll('[data-del]').forEach(function (b) {
+            b.addEventListener('click', function () { api('/api/review/whitelist/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }).then(function () { toast('已移除'); loadWhitelist(); }).catch(handleErr); });
+          });
+        }).catch(handleErr);
+        fillMemberSelects();
+      }
+      $('wlAdd').addEventListener('click', function () {
+        var email = $('wlEmail').value.trim().toLowerCase();
+        var memberName = $('wlMember').value;
+        api('/api/review/whitelist', { method: 'POST', body: JSON.stringify({ email: email, name: $('wlName').value.trim() || memberName, role: $('wlRole').value.trim() || '管理员', memberName: memberName }) })
+          .then(function () { $('wlMsg').textContent = '已加入白名单'; $('wlEmail').value = ''; $('wlName').value = ''; $('wlRole').value = ''; loadWhitelist(); })
+          .catch(function (err) { $('wlMsg').textContent = err.message; });
       });
 
-      if (token) {
-        api('/api/review/me').then(function () { showDash(); loadAll(); }).catch(function () { token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); });
-      } else {
-        showLogin();
+      /* ---------------- 留言 ---------------- */
+      function loadMessages() {
+        api('/api/review/messages?status=pending').then(function (d) {
+          var wrap = $('messageList');
+          if (!d.messages.length) { wrap.innerHTML = '<div class="empty">暂无待审核留言。</div>'; return; }
+          wrap.innerHTML = d.messages.map(function (m) {
+            return '<div class="card"><div class="head"><div><div class="title" style="font-size:16px;">' + esc(m.name || '匿名') + '</div><div class="meta">' + fmt(m.createdAt) + '</div></div><span class="badge pending">待审核</span></div><div class="body">' + esc(m.content) + '</div><div class="actions"><button class="btn ok" data-msg="' + m.id + '" data-act="approve">通过</button><button class="btn danger" data-msg="' + m.id + '" data-act="reject">驳回</button></div></div>';
+          }).join('');
+          wrap.querySelectorAll('[data-msg]').forEach(function (b) {
+            b.addEventListener('click', function () { api('/api/review/messages/' + b.dataset.msg, { method: 'POST', body: JSON.stringify({ action: b.dataset.act }) }).then(function () { toast('操作成功'); loadMessages(); }).catch(handleErr); });
+          });
+        }).catch(handleErr);
       }
+
+      /* ---------------- 编辑器 ---------------- */
+      function openModal(html) { $('editorBody').innerHTML = html; $('editorModal').classList.add('open'); }
+      function closeModal() { $('editorModal').classList.remove('open'); }
+      $('editorModal').querySelector('[data-close]').addEventListener('click', closeModal);
+      $('editorModal').addEventListener('click', function (e) { if (e.target === $('editorModal')) closeModal(); });
+
+      function openMemberEditor(name) {
+        var m = allMembers.find(function (x) { return x.name === name; });
+        if (!m) { toast('成员不存在'); return; }
+        openModal([
+          '<h3>编辑成员档案</h3><div class="sub">' + esc(m.name) + ' · 修改编号、QQ、职位、组别等，保存后成员档案立即更新。</div>',
+          '<div class="grid2"><div class="field"><label>成员编号</label><input id="emId" value="' + esc(m.id || '') + '"></div><div class="field"><label>绑定 QQ</label><input id="emQQ" value="' + esc(m.qq || '') + '"></div>',
+          '<div class="field"><label>职位</label><input id="emRole" value="' + esc(m.role || '') + '"></div><div class="field"><label>组别（逗号分隔）</label><input id="emGroups" value="' + esc((m.groups || []).join('，')) + '"></div>',
+          '<div class="field"><label>迷你号</label><input id="emMinid" value="' + esc(m.minid || '') + '"></div><div class="field"><label>入室时间</label><input id="emJoin" value="' + esc(m.joinDate || '') + '"></div></div>',
+          '<div class="field"><label>头像链接或 QQ 号</label><input id="emAvatar" value="' + esc(m.avatar || '') + '"></div>',
+          '<div class="field"><label>简介</label><textarea id="emBio">' + esc(m.bio || '') + '</textarea></div>',
+          '<button class="btn dark" id="emSave">保存成员档案</button><div class="hint" id="emMsg" style="margin-top:8px;"></div>'
+        ].join(''));
+        $('emSave').addEventListener('click', function () {
+          api('/api/review/members/' + encodeURIComponent(m.name), { method: 'POST', body: JSON.stringify({ id: $('emId').value, qq: $('emQQ').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
+            .then(function () { toast('成员档案已保存'); closeModal(); loadAll(); }).catch(function (err) { $('emMsg').textContent = err.message; });
+        });
+      }
+
+      function openContentEditor(type, number) {
+        api('/api/review/content?type=' + encodeURIComponent(type) + '&q=' + encodeURIComponent(number)).then(function (d) {
+          var item = d.items.find(function (x) { return String(x.number) === String(number); });
+          if (!item) { toast('内容不存在'); return; }
+          openModal([
+            '<h3>' + (type === 'maps' ? '编辑地图' : '编辑动态') + ' #' + esc(number) + '</h3>',
+            '<div class="sub">按语法格式编辑标题与正文。地图常用字段：平台 / 类型 / 状态 / 作者 / 简介 / 封面 / 链接；动态支持 Markdown。</div>',
+            '<div class="field"><label>标题</label><input id="ecTitle" value="' + esc(item.title) + '"></div>',
+            '<div class="field"><label>语法正文</label><textarea id="ecBody" style="min-height:300px;font-family:ui-monospace,Consolas,monospace;">' + esc(item.body) + '</textarea></div>',
+            '<div class="actions"><button class="btn dark" id="ecSave">保存内容</button><button class="btn danger" id="ecHide">' + (item.hidden ? '恢复上架' : '下架') + '</button></div><div class="hint" id="ecMsg" style="margin-top:8px;"></div>'
+          ].join(''));
+          $('ecSave').addEventListener('click', function () {
+            api('/api/review/content/' + type + '/' + number, { method: 'POST', body: JSON.stringify({ title: $('ecTitle').value, body: $('ecBody').value, hidden: item.hidden }) })
+              .then(function () { toast('内容已保存'); closeModal(); loadContent(); }).catch(function (err) { $('ecMsg').textContent = err.message; });
+          });
+          $('ecHide').addEventListener('click', function () {
+            api('/api/review/content/hide', { method: 'POST', body: JSON.stringify({ type: type, number: number, hidden: !item.hidden }) })
+              .then(function () { toast(item.hidden ? '已恢复上架' : '已下架'); closeModal(); loadContent(); }).catch(function (err) { $('ecMsg').textContent = err.message; });
+          });
+        }).catch(handleErr);
+      }
+
+      function openPostEditor(id) {
+        api('/api/review/posts?status=all').then(function (d) {
+          var p = d.posts.find(function (x) { return String(x.id) === String(id); });
+          if (!p) { toast('投稿不存在'); return; }
+          openModal([
+            '<h3>编辑投稿 #' + esc(id) + '</h3><div class="sub">修改后可继续审核、下架或恢复。</div>',
+            '<div class="field"><label>标题</label><input id="epTitle" value="' + esc(p.title) + '"></div>',
+            '<div class="grid2"><div class="field"><label>分类</label><input id="epCat" value="' + esc(p.category) + '"></div><div class="field"><label>封面</label><input id="epCover" value="' + esc(p.cover || '') + '"></div></div>',
+            '<div class="field"><label>正文</label><textarea id="epBody" style="min-height:220px;">' + esc(p.content || '') + '</textarea></div>',
+            '<div class="field"><label>作品链接</label><input id="epLink" value="' + esc(p.link || '') + '"></div>',
+            '<button class="btn dark" id="epSave">保存投稿</button><div class="hint" id="epMsg" style="margin-top:8px;"></div>'
+          ].join(''));
+          $('epSave').addEventListener('click', function () {
+            api('/api/review/posts/' + id, { method: 'POST', body: JSON.stringify({ action: 'edit', title: $('epTitle').value, category: $('epCat').value, cover: $('epCover').value, content: $('epBody').value, link: $('epLink').value }) })
+              .then(function () { toast('投稿已保存'); closeModal(); loadAll(); }).catch(function (err) { $('epMsg').textContent = err.message; });
+          });
+        }).catch(handleErr);
+      }
+
+      if (token) {
+        api('/api/review/me').then(function (d) { showDash(); $('adminWho').textContent = '当前管理员：' + d.name + ' · ' + d.role; loadAll(); }).catch(function () { token = ''; sessionStorage.removeItem(TOKEN_KEY); showLogin(); });
+      } else showLogin();
     })();
   </script>
 </body>

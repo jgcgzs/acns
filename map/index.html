@@ -1912,17 +1912,47 @@
                 var mapApi = window.ACNS_DATA.issuesUrl('maps');
                 var memberApi = window.ACNS_DATA.issuesUrl('members');
                 var blogApi = window.ACNS_DATA.issuesUrl('blogs');
+                var localApi = window.ACNS_DATA.apiBase + '/api/posts?kind=map&limit=100';
 
                 Promise.all([
                     fetch(mapApi).then(function(r) { return r.ok ? r.json() : []; }),
                     fetch(memberApi).then(function(r) { return r.ok ? r.json() : []; }),
-                    fetch(blogApi).then(function(r) { return r.ok ? r.json() : []; })
+                    fetch(blogApi).then(function(r) { return r.ok ? r.json() : []; }),
+                    fetch(localApi).then(function(r) { return r.ok ? r.json() : { posts: [] }; }).catch(function() { return { posts: [] }; })
                 ]).then(function(results) {
                     var mapIssues = results[0] || [],
                         memberIssues = results[1] || [],
-                        blogIssues = results[2] || [];
+                        blogIssues = results[2] || [],
+                        localPosts = (results[3] && results[3].posts) || [];
+
+                    function parseLocalMap(p) {
+                        var d = new Date(p.createdAt || Date.now());
+                        var date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+                        var platform = (p.meta && p.meta.platform) || '迷你世界';
+                        if (platform === 'Minecraft') platform = '我的世界';
+                        var type = (p.meta && p.meta.mapType) || '地图';
+                        if (type.indexOf('模型') > -1 || type.indexOf('模组') > -1) type = '模型/模组';
+                        return {
+                            id: 'local-' + p.id,
+                            title: p.title,
+                            author: p.author,
+                            cover: p.cover || '',
+                            desc: p.content || '暂无描述',
+                            tag: (p.meta && p.meta.mapStatus) || '',
+                            minid: '',
+                            date: date,
+                            platform: platform,
+                            type: type,
+                            announcement: '成员投稿 · 审核通过',
+                            raw: { number: 'local-' + p.id, title: p.title, body: p.content || '', user: { login: p.author } },
+                            isFeatured: false,
+                            local: true,
+                            link: p.link || ''
+                        };
+                    }
 
                     allMaps = mapIssues.map(function(i) { return parseMapIssue(i); });
+                    allMaps = localPosts.map(parseLocalMap).concat(allMaps);
 
                     if (memberIssues.length) {
                         allMembers = memberIssues.map(function(i) { return parseMemberIssue(i); });

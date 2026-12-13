@@ -122,9 +122,12 @@
     var btn = document.getElementById('acnsNavLogin');
     if (!btn) return;
     if (state.me) {
-      var av = avatarUrl(state.me.member);
-      btn.innerHTML = (av ? '<img src="' + esc(av) + '" alt="">' : '<i class="fas fa-user"></i>') + '<span class="txt">' + esc(state.me.member.name) + '</span>';
-      btn.title = '我的档案与任务';
+      var member = state.me.member;
+      var user = state.me.user || {};
+      var av = member ? avatarUrl(member) : (user.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + user.qq + '&spec=640' : '');
+      var name = member ? member.name : (user.name || '用户');
+      btn.innerHTML = (av ? '<img src="' + esc(av) + '" alt="">' : '<i class="fas fa-user"></i>') + '<span class="txt">' + esc(name) + '</span>';
+      btn.title = member ? '我的档案与任务' : '我的账号与投稿';
     } else {
       btn.innerHTML = '<i class="fas fa-user"></i><span class="txt">登录</span>';
       btn.title = 'QQ 邮箱登录';
@@ -162,7 +165,7 @@
       '      <div class="acns-field"><label>QQ 邮箱</label><input id="acnsEmail" type="email" inputmode="email" placeholder="123456@qq.com" autocomplete="username"></div>',
       '      <button class="acns-btn" id="acnsSendCode">获取验证码</button>',
       '      <div class="acns-msg" id="acnsLoginMsg1"></div>',
-      '      <div class="hint" style="font-size:11px;color:#6f6b63;line-height:1.8;margin-top:14px;">仅支持 @qq.com 邮箱。QQ 号需已登记在成员档案或由管理员绑定。</div>',
+      '      <div class="hint" style="font-size:11px;color:#6f6b63;line-height:1.8;margin-top:14px;">仅支持 @qq.com 邮箱。成员会自动绑定档案；未登记的 QQ 会登录为普通用户，管理员可在后台转为成员。</div>',
       '    </div>',
       '    <div id="acnsLoginStep2" style="display:none">',
       '      <div class="acns-field"><label>6 位验证码</label><div class="acns-code-row"><input id="acnsCode" type="text" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="one-time-code"><button class="acns-btn ghost" id="acnsResend" disabled>重新发送</button></div></div>',
@@ -181,9 +184,10 @@
       '    <div class="kicker">成员投稿 · 审核后展示</div>',
       '    <h3>发布作品动态</h3>',
       '    <div class="sub">投稿将进入审核队列，管理员审核通过后展示在博客与首页。请勿发布娱乐性内容。</div>',
-      '    <div class="acns-tabs"><button type="button" class="on" data-kind="dynamic">动态</button><button type="button" data-kind="work">作品</button></div>',
+      '    <div class="acns-tabs"><button type="button" class="on" data-kind="dynamic">动态</button><button type="button" data-kind="work">作品</button><button type="button" data-kind="map">地图</button></div>',
       '    <div class="acns-field"><label>标题</label><input id="acnsPostTitle" maxlength="80" placeholder="例如：国家公祭日主题海报设计"></div>',
       '    <div class="acns-field"><label>分类</label><select id="acnsPostCategory"><option>国家公祭日</option><option>工作室动态</option><option>地图开发</option><option>建筑教程</option><option>玩法设计</option><option>成员访谈</option><option>活动记录</option></select></div>',
+      '    <div id="acnsMapFields" style="display:none"><div class="acns-field"><label>平台</label><select id="acnsMapPlatform"><option>迷你世界</option><option>Minecraft</option><option>双修</option></select></div><div class="acns-field"><label>类型</label><select id="acnsMapType"><option>地图</option><option>模型 / 模组</option></select></div><div class="acns-field"><label>状态</label><select id="acnsMapStatus"><option>策划中</option><option>制作中</option><option>更新中</option><option>待发布</option><option>测试中</option><option>已完结</option><option>精选</option></select></div><div class="acns-field"><label>标签（逗号分隔）</label><input id="acnsMapTags" placeholder="建筑，城市，交通"></div></div>',
       '    <div class="acns-field"><label>封面（可选）</label><input id="acnsPostCover" placeholder="https:// 图片地址，或点击下方上传"><label class="acns-file" for="acnsPostFile">点击上传图片（≤3MB）</label><input id="acnsPostFile" type="file" accept="image/*" hidden></div>',
       '    <div class="acns-field"><label>正文</label><textarea id="acnsPostContent" maxlength="5000" placeholder="写下你的作品说明、创作记录或公祭日感想……"></textarea></div>',
       '    <div class="acns-field" id="acnsLinkField" style="display:none"><label>作品链接（可选）</label><input id="acnsPostLink" placeholder="https://"></div>',
@@ -213,7 +217,8 @@
       b.addEventListener('click', function () {
         document.querySelectorAll('#acnsComposerModal .acns-tabs button').forEach(function (x) { x.classList.remove('on'); });
         b.classList.add('on');
-        document.getElementById('acnsLinkField').style.display = b.dataset.kind === 'work' ? '' : 'none';
+        document.getElementById('acnsLinkField').style.display = b.dataset.kind === 'work' || b.dataset.kind === 'map' ? '' : 'none';
+        document.getElementById('acnsMapFields').style.display = b.dataset.kind === 'map' ? '' : 'none';
       });
     });
     document.getElementById('acnsPostFile').addEventListener('change', function () {
@@ -303,11 +308,13 @@
     api('/api/auth/verify', { method: 'POST', body: JSON.stringify({ email: state.email, code: code }) }).then(function (data) {
       state.token = data.token;
       localStorage.setItem(TOKEN_KEY, data.token);
-      state.me = { member: data.member };
+      state.me = { user: data.user, member: data.member };
       return loadMe();
     }).then(function () {
       closeModal();
-      toast('登录成功，已绑定成员档案：' + (state.me && state.me.member ? state.me.member.name : ''), true);
+      toast(state.me && state.me.member
+        ? '登录成功，已绑定成员档案：' + state.me.member.name
+        : '登录成功，当前为普通用户，管理员可在后台转为成员', true);
       renderNavState();
       window.dispatchEvent(new CustomEvent('acns:login', { detail: state.me }));
     }).catch(function (err) {
@@ -318,6 +325,15 @@
     });
   }
 
+  function blockScreen(message) {
+    if (document.getElementById('acnsBlocked')) return;
+    var el = document.createElement('div');
+    el.id = 'acnsBlocked';
+    el.style.cssText = 'position:fixed;inset:0;z-index:100003;background:#050506;color:#ece8df;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;';
+    el.innerHTML = '<div><div style="font-size:10px;letter-spacing:.4em;color:#7d7970;margin-bottom:16px;">ACCOUNT BLOCKED</div><div style="font-family:var(--serif);font-size:26px;letter-spacing:.12em;margin-bottom:12px;">账号已被拉黑</div><div style="color:#8f8b82;font-size:13px;line-height:2;">' + esc(message || '该账号已被管理员拉黑，无法访问网站。') + '<br>如有疑问，请联系工作室管理员。</div><div style="margin-top:22px;"><a href="https://jgcgzs.github.io/acns/" style="color:#b9b3a6;font-size:12px;">返回首页</a></div></div>';
+    document.body.appendChild(el);
+  }
+
   function loadMe() {
     if (!state.token) return Promise.resolve(null);
     return api('/api/me').then(function (data) {
@@ -325,11 +341,12 @@
       renderNavState();
       return data;
     }).catch(function (err) {
-      if (err.status === 401) {
+      if (err.status === 401 || err.status === 403) {
         state.token = '';
         state.me = null;
         localStorage.removeItem(TOKEN_KEY);
         renderNavState();
+        if (err.status === 403) blockScreen(err.message);
       }
       return null;
     });
@@ -347,27 +364,38 @@
       state.me = data;
       renderNavState();
       var m = data.member;
-      var av = avatarUrl(m);
+      var u = data.user || {};
+      var av = m ? avatarUrl(m) : (u.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + u.qq + '&spec=640' : '');
+      var displayName = m ? m.name : (u.name || '用户');
+      var roleLine = m
+        ? esc(m.role || '成员') + ' · ' + esc((m.groups || []).join(' / ') || '未分组') + ' · 编号 ' + esc(m.id || '未录入')
+        : '普通用户 · QQ ' + esc(u.qqMasked || '') + ' · ' + esc(u.status === 'blocked' ? '已拉黑' : '正常');
+      var tags = m
+        ? '<span>QQ ' + esc(m.qqMasked) + '</span><span>' + esc(m.minid ? '迷你号 ' + m.minid : '迷你号未录入') + '</span>'
+        : '<span>' + esc(u.emailMasked || '') + '</span><span>管理员可转为成员</span>';
       var tasks = (data.tasks || []).map(function (t) {
         return '<li class="' + (t.done ? 'done' : '') + '"><span class="mark">' + (t.done ? '✓' : '○') + '</span><span>' + esc(t.label) + '<br><span style="color:#6f6b63;font-size:11px;">' + esc(t.note || '') + '</span></span></li>';
       }).join('');
       var posts = (data.posts || []).map(function (p) {
-        return '<div class="p"><span>' + esc(p.title) + '</span><span class="st ' + esc(p.status) + '">' + ({ pending: '待审核', approved: '已发布', rejected: '未通过' }[p.status] || p.status) + '</span></div>';
+        return '<div class="p"><span>' + esc(p.title) + '</span><span class="st ' + esc(p.status) + '">' + ({ pending: '待审核', approved: '已发布', rejected: '未通过', removed: '已下架' }[p.status] || p.status) + '</span></div>';
       }).join('') || '<div style="color:#6f6b63;font-size:12px;padding:12px 0;">还没有投稿记录。</div>';
       body.innerHTML = [
         '<div class="acns-member-head">',
-        av ? '<img src="' + esc(av) + '" alt="">' : '<div class="fallback">' + esc(m.name.charAt(0)) + '</div>',
-        '<div><div class="nm">' + esc(m.name) + '</div><div class="rl">' + esc(m.role || '成员') + ' · ' + esc((m.groups || []).join(' / ') || '未分组') + ' · 编号 ' + esc(m.id || '未录入') + '</div>',
-        '<div class="tags"><span>QQ ' + esc(m.qqMasked) + '</span><span>' + esc(m.minid ? '迷你号 ' + m.minid : '迷你号未录入') + '</span></div></div>',
+        av ? '<img src="' + esc(av) + '" alt="">' : '<div class="fallback">' + esc(displayName.charAt(0)) + '</div>',
+        '<div><div class="nm">' + esc(displayName) + '</div><div class="rl">' + roleLine + '</div>',
+        '<div class="tags">' + tags + '</div></div>',
         '</div>',
         '<div class="acns-stats"><div class="s"><b>' + (data.stats.total || 0) + '</b><span>全部投稿</span></div><div class="s"><b>' + (data.stats.pending || 0) + '</b><span>待审核</span></div><div class="s"><b>' + (data.stats.approved || 0) + '</b><span>已发布</span></div><div class="s"><b>' + (data.stats.rejected || 0) + '</b><span>未通过</span></div></div>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的任务</div><ul class="acns-task-list">' + tasks + '</ul>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的投稿</div><div class="acns-my-posts">' + posts + '</div>',
-        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布作品动态</button><a class="acns-btn ghost" href="' + new URL('Management/member/', ROOT).href + '" style="text-decoration:none;">查看成员档案</a><button class="acns-btn ghost" id="acnsLogout">退出登录</button></div>'
+        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布作品动态</button>' +
+          (m ? '<a class="acns-btn ghost" href="' + new URL('Management/member/', ROOT).href + '" style="text-decoration:none;">查看成员档案</a>' : '') +
+          '<button class="acns-btn ghost" id="acnsLogout">退出登录</button></div>'
       ].join('');
       document.getElementById('acnsAccountPublish').addEventListener('click', function () { closeModal(); openComposer(); });
       document.getElementById('acnsLogout').addEventListener('click', logout);
     }).catch(function (err) {
+      if (err.status === 403) { closeModal(); blockScreen(err.message); return; }
       body.innerHTML = '<div style="padding:30px;text-align:center;color:#c98f86;">' + esc(err.message) + '</div>';
     });
   }
@@ -395,6 +423,10 @@
     document.getElementById('acnsPostCover').value = '';
     document.getElementById('acnsPostLink').value = '';
     document.getElementById('acnsPostFile').value = '';
+    document.getElementById('acnsMapTags').value = '';
+    document.getElementById('acnsMapFields').style.display = 'none';
+    document.getElementById('acnsLinkField').style.display = 'none';
+    document.querySelectorAll('#acnsComposerModal .acns-tabs button').forEach(function (x, i) { x.classList.toggle('on', i === 0); });
     openModal('acnsComposerModal');
   }
 
@@ -407,7 +439,11 @@
       category: document.getElementById('acnsPostCategory').value,
       content: document.getElementById('acnsPostContent').value.trim(),
       cover: document.getElementById('acnsPostCover').value.trim(),
-      link: document.getElementById('acnsPostLink').value.trim()
+      link: document.getElementById('acnsPostLink').value.trim(),
+      platform: document.getElementById('acnsMapPlatform').value,
+      mapType: document.getElementById('acnsMapType').value,
+      mapStatus: document.getElementById('acnsMapStatus').value,
+      tags: document.getElementById('acnsMapTags').value.trim()
     };
     if (payload.title.length < 2) { setMsg('acnsPostMsg', '标题至少 2 个字'); return; }
     if (payload.content.length < 3) { setMsg('acnsPostMsg', '正文至少 3 个字'); return; }

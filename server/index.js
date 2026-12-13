@@ -47,17 +47,26 @@ const defaultDb = () => ({
   bindings: {},
   tributes: { flower: 0, candle: 0, bell: 0 },
   sessions: {},
+  users: {},
+  whitelist: {},
+  hidden: [],
+  memberOverrides: {},
   nextPostId: 1,
   nextMessageId: 1,
 });
 
 let db = loadJson(DB_FILE, defaultDb());
-for (const key of ['posts', 'messages', 'sessions']) if (!Array.isArray(db[key]) && typeof db[key] !== 'object') db[key] = [];
 if (!db.posts) db.posts = [];
 if (!db.messages) db.messages = [];
 if (!db.sessions) db.sessions = {};
 if (!db.bindings) db.bindings = {};
 if (!db.tributes) db.tributes = { flower: 0, candle: 0, bell: 0 };
+if (!db.users) db.users = {};
+if (!db.whitelist) db.whitelist = {};
+if (!Array.isArray(db.hidden)) db.hidden = [];
+if (!db.memberOverrides) db.memberOverrides = {};
+if (!db.codes) db.codes = {};
+if (!db.reviewCodes) db.reviewCodes = {};
 if (!Number.isInteger(db.nextPostId)) db.nextPostId = 1;
 if (!Number.isInteger(db.nextMessageId)) db.nextMessageId = 1;
 
@@ -82,7 +91,104 @@ pruneSessions();
 
 const membersData = loadJson(MEMBERS_FILE, { members: [] });
 const members = Array.isArray(membersData.members) ? membersData.members : [];
+for (const member of members) {
+  const override = db.memberOverrides[member.name];
+  if (override && typeof override === 'object') Object.assign(member, override);
+}
 const memberByName = new Map(members.map((m) => [m.name, m]));
+
+function seedWhitelist() {
+  if (Object.keys(db.whitelist).length) return;
+  const officers = members.filter((m) => m.qq && /(室长|副室长|管理组|官网负责人|管理层)/.test(String(m.role || '')));
+  for (const member of officers) {
+    const email = `${member.qq}@qq.com`;
+    db.whitelist[email] = {
+      email,
+      name: member.name,
+      role: member.role || '管理层',
+      memberName: member.name,
+      active: true,
+      createdAt: nowMs(),
+    };
+  }
+  const bootstrap = String(process.env.BOOTSTRAP_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (/^\d{5,12}@qq\.com$/.test(bootstrap) && !db.whitelist[bootstrap]) {
+    db.whitelist[bootstrap] = { email: bootstrap, name: '初始管理员', role: '管理员', memberName: '', active: true, createdAt: nowMs() };
+  }
+  if (Object.keys(db.whitelist).length) {
+    saveDb();
+    console.log(`[admin] 已初始化白名单 ${Object.keys(db.whitelist).length} 人`);
+  }
+}
+seedWhitelist();
+
+function writeJsonAtomic(file, value) {
+  const tmp = file + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(value, null, 2) + '\n', 'utf8');
+  fs.renameSync(tmp, file);
+}
+
+function issueMemberName(issue) {
+  return String(issue?.title || '').split('-')[0].trim();
+}
+
+function buildMemberBody(member) {
+  const groups = Array.isArray(member.groups) ? member.groups.join('，') : String(member.groups || '');
+  return [
+    `组别：${groups}`,
+    `迷你号：${member.minid || ''}`,
+    `编号：${member.id || ''}`,
+    `入室时间：${member.joinDate || ''}`,
+    `头像：${member.avatar || ''}`,
+    `简介：${member.bio || ''}`,
+  ].join('\n');
+}
+
+function persistMembers() {
+  writeJsonAtomic(MEMBERS_FILE, { generatedAt: new Date().toISOString(), source: 'server', members });
+  writeJsonAtomic(CONTENT_FILE, {
+    generatedAt: new Date().toISOString(),
+    repo: 'jgcgzs/acns',
+    members: content.members,
+    maps: content.maps,
+    blogs: content.blogs,
+  });
+}
+
+function syncMemberIssue(member) {
+  let issue = content.members.find((item) => issueMemberName(item) === member.name);
+  if (!issue) {
+    const maxNumber = content.members.reduce((max, item) => Math.max(max, Number(item.number) || 0), 0);
+    issue = {
+      number: maxNumber + 1,
+      title: `${member.name} - ${member.role || ''}`,
+      body: buildMemberBody(member),
+      user: { login: 'admin', avatar_url: '' },
+      created_at: new Date().toISOString(),
+      labels: [{ name: 'member' }],
+    };
+    content.members.unshift(issue);
+  } else {
+    issue.title = `${member.name} - ${member.role || ''}`;
+    issue.body = buildMemberBody(member);
+  }
+}
+
+function publicAdminMember(member) {
+  return {
+    name: member.name,
+    role: member.role || '',
+    groups: member.groups || [],
+    id: member.id || '',
+    qq: member.qq || '',
+    qqMasked: maskQQ(member.qq),
+    minid: member.minid || '',
+    joinDate: member.joinDate || '',
+    avatar: member.avatar || '',
+    bio: member.bio || '',
+    boundUsers: Object.values(db.users).filter((u) => u.memberName === member.name).map((u) => u.qq),
+  };
+}
 
 // 地图库 / 成员库 / 动态库：已从 GitHub Issues 迁移到服务器，不再由页面直连 GitHub
 const CONTENT_FILE = fs.existsSync(path.join(DATA, 'content.json'))
@@ -149,7 +255,7 @@ function verifyAdminKey(key) {
   return input.length === expected.length && crypto.timingSafeEqual(input, expected);
 }
 
-ensureAdmin();
+// 管理员密钥已停用；审核站改为白名单 QQ 邮箱验证码登录。
 
 /* ------------------------------------------------------------------ */
 /* 工具                                                                */
@@ -203,18 +309,65 @@ function setSessionCookie(res, name, token, maxAgeSeconds) {
   });
 }
 
-function issueSession(kind, memberName, ttlSeconds) {
+function issueSession(kind, payload, ttlSeconds) {
   const token = crypto.randomBytes(32).toString('base64url');
   const hash = sha256(token);
+  const data = typeof payload === 'string' ? { member: payload } : { ...(payload || {}) };
   db.sessions[hash] = {
     kind,
-    member: memberName || null,
+    ...data,
     createdAt: nowMs(),
     expiresAt: nowMs() + ttlSeconds * 1000,
     ip: '',
   };
   saveDb();
   return { token, hash, ttlSeconds };
+}
+
+function displayUserName(qq, member) {
+  return (member && member.name) || `用户${String(qq).slice(-4)}`;
+}
+
+function getOrCreateUser(qq, email, member) {
+  const key = String(qq);
+  let user = db.users[key];
+  if (!user) {
+    user = {
+      qq: key,
+      email: email || `${key}@qq.com`,
+      name: displayUserName(key, member),
+      role: member ? 'member' : 'user',
+      memberName: member ? member.name : '',
+      status: 'active',
+      createdAt: nowMs(),
+      lastLogin: 0,
+    };
+    db.users[key] = user;
+  }
+  user.email = email || user.email;
+  user.lastLogin = nowMs();
+  if (member && user.status !== 'blocked') {
+    user.memberName = member.name;
+    user.role = 'member';
+    if (!user.name || /^用户\d{4}$/.test(user.name)) user.name = member.name;
+  }
+  saveDb();
+  return user;
+}
+
+function publicUser(user) {
+  return {
+    qq: user.qq,
+    qqMasked: maskQQ(user.qq),
+    email: user.email,
+    emailMasked: String(user.email || '').replace(/^(.{2}).+(@.*)$/, '$1****$2'),
+    name: user.name,
+    role: user.role,
+    memberName: user.memberName || '',
+    status: user.status,
+    createdAt: user.createdAt,
+    lastLogin: user.lastLogin || 0,
+  };
 }
 
 function readSession(req, kind) {
@@ -226,20 +379,29 @@ function readSession(req, kind) {
   return { ...session, hash, token };
 }
 
-function requireMember(req, res, next) {
+function requireUser(req, res, next) {
   const session = readSession(req, 'member');
   if (!session) return res.status(401).json({ error: '请先登录' });
-  const member = memberByName.get(session.member);
-  if (!member) return res.status(401).json({ error: '成员档案不存在' });
+  let user = db.users[session.qq];
+  if (!user && session.member) {
+    const member = memberByName.get(session.member);
+    if (member) user = getOrCreateUser(member.qq, `${member.qq}@qq.com`, member);
+  }
+  if (!user) return res.status(401).json({ error: '账号不存在，请重新登录' });
+  if (user.status === 'blocked') return res.status(403).json({ error: '账号已被拉黑，无法访问网站' });
   req.session = session;
-  req.member = member;
+  req.user = user;
+  req.member = user.memberName ? memberByName.get(user.memberName) || null : null;
   next();
 }
 
 function requireAdmin(req, res, next) {
   const session = readSession(req, 'review');
   if (!session) return res.status(401).json({ error: '请先登录审核站' });
+  const entry = session.email ? db.whitelist[session.email] : null;
+  if (!entry || !entry.active) return res.status(403).json({ error: '白名单权限已失效' });
   req.session = session;
+  req.admin = entry;
   next();
 }
 
@@ -390,20 +552,34 @@ function contentList(type) {
   return null;
 }
 
+function canonicalType(type) {
+  if (type === 'maps' || type === 'map') return 'maps';
+  if (type === 'blogs' || type === 'blog') return 'blogs';
+  if (type === 'members' || type === 'member') return 'members';
+  return '';
+}
+
+function isHidden(type, number) {
+  const t = canonicalType(type);
+  return db.hidden.some((h) => h.type === t && Number(h.number) === Number(number));
+}
+
 app.get('/api/issues/:type', (req, res) => {
-  const list = contentList(String(req.params.type));
+  const type = canonicalType(String(req.params.type));
+  const list = contentList(type);
   if (!list) return safeJson(res, 404, { error: '数据类型不存在' });
-  res.set('Cache-Control', 'public, max-age=120');
-  res.json(list);
+  res.set('Cache-Control', 'public, max-age=30');
+  res.json(list.filter((item) => !isHidden(type, item.number)));
 });
 
 app.get('/api/issues/:type/:number', (req, res) => {
-  const list = contentList(String(req.params.type));
+  const type = canonicalType(String(req.params.type));
+  const list = contentList(type);
   if (!list) return safeJson(res, 404, { error: '数据类型不存在' });
   const number = Number.parseInt(req.params.number, 10);
   const issue = list.find((item) => Number(item.number) === number);
-  if (!issue) return safeJson(res, 404, { error: '记录不存在' });
-  res.set('Cache-Control', 'public, max-age=300');
+  if (!issue || isHidden(type, number)) return safeJson(res, 404, { error: '记录不存在或已下架' });
+  res.set('Cache-Control', 'public, max-age=30');
   res.json(issue);
 });
 
@@ -415,19 +591,21 @@ app.post('/api/auth/send-code', async (req, res) => {
   const email = String(req.body?.email || '').trim().toLowerCase();
   const ip = clientIp(req);
   if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '请填写正确的 QQ 邮箱，例如 123456@qq.com' });
+  const earlyQQ = email.split('@')[0];
+  if (db.users[earlyQQ] && db.users[earlyQQ].status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
   if (!rateLimit('send:ip:' + ip, 10, 60 * 60 * 1000)) return safeJson(res, 429, { error: '操作过于频繁，请稍后再试' });
   if (!rateLimit('send:email:' + email, 5, 60 * 60 * 1000)) return safeJson(res, 429, { error: '该邮箱验证码发送过于频繁' });
   if (!rateLimit('send:cold:' + email, 1, 60 * 1000)) return safeJson(res, 429, { error: '请 60 秒后再获取验证码' });
 
   const qq = email.split('@')[0];
+  const existing = db.users[qq];
+  if (existing && existing.status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
   const hit = resolveMemberByQQ(qq);
-  if (!hit) return safeJson(res, 403, { error: '未在成员档案中找到该 QQ 号，请联系管理员绑定后再登录' });
 
   const code = String(crypto.randomInt(100000, 1000000));
   memoryCodes.set(email, code);
-  db.codes = db.codes || {};
   db.codes[email] = {
-    hash: sha256(email + ':' + code + ':' + config.SESSION_SECRET),
+    hash: sha256('member:' + email + ':' + code + ':' + config.SESSION_SECRET),
     expiresAt: nowMs() + config.CODE_TTL_SECONDS * 1000,
     attempts: 0,
     ip,
@@ -436,7 +614,13 @@ app.post('/api/auth/send-code', async (req, res) => {
 
   try {
     await sendCodeMail(email, code);
-    const body = { ok: true, expiresIn: config.CODE_TTL_SECONDS, memberName: hit.member.name, qqMasked: maskQQ(qq) };
+    const body = {
+      ok: true,
+      expiresIn: config.CODE_TTL_SECONDS,
+      memberName: hit ? hit.member.name : '',
+      qqMasked: maskQQ(qq),
+      newUser: !existing,
+    };
     if (config.IS_TEST) body.devCode = code;
     return safeJson(res, 200, body);
   } catch (err) {
@@ -462,7 +646,7 @@ app.post('/api/auth/verify', (req, res) => {
   }
   if (record.attempts >= 5) return safeJson(res, 429, { error: '验证码错误次数过多，请重新获取' });
 
-  const expected = sha256(email + ':' + code + ':' + config.SESSION_SECRET);
+  const expected = sha256('member:' + email + ':' + code + ':' + config.SESSION_SECRET);
   if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(record.hash))) {
     record.attempts += 1;
     saveDb();
@@ -471,20 +655,24 @@ app.post('/api/auth/verify', (req, res) => {
 
   const qq = email.split('@')[0];
   const hit = resolveMemberByQQ(qq);
-  if (!hit) return safeJson(res, 403, { error: '未找到绑定的成员档案' });
+  const user = getOrCreateUser(qq, email, hit ? hit.member : null);
+  if (user.status === 'blocked') return safeJson(res, 403, { error: '账号已被拉黑，无法访问网站' });
 
   delete db.codes[email];
   const ttl = config.SESSION_DAYS * 24 * 60 * 60;
-  const session = issueSession('member', hit.member.name, ttl);
+  const session = issueSession('member', { qq, member: user.memberName || null, name: user.name }, ttl);
   db.sessions[session.hash].ip = ip;
   saveDb();
   setSessionCookie(res, 'acns_session', session.token, ttl);
+  const member = user.memberName ? memberByName.get(user.memberName) : null;
 
   return safeJson(res, 200, {
     ok: true,
     token: session.token,
-    member: publicMember(hit.member),
-    via: hit.via,
+    user: publicUser(user),
+    member: member ? publicMember(member) : null,
+    via: hit ? hit.via : 'user',
+    isAdmin: Boolean(db.whitelist[email] && db.whitelist[email].active),
     expiresAt: nowMs() + ttl * 1000,
   });
 });
@@ -503,22 +691,27 @@ app.post('/api/auth/logout', (req, res) => {
 /* 当前成员                                                            */
 /* ------------------------------------------------------------------ */
 
-app.get('/api/me', (req, res) => {
-  const session = readSession(req, 'member');
-  if (!session) return safeJson(res, 401, { error: '未登录' });
-  const member = memberByName.get(session.member);
-  if (!member) return safeJson(res, 401, { error: '成员档案不存在' });
-  const myPosts = db.posts.filter((p) => p.author === member.name);
+app.get('/api/me', requireUser, (req, res) => {
+  const member = req.member;
+  const user = req.user;
+  const myPosts = db.posts.filter((p) => String(p.authorQQ) === String(user.qq) || (member && p.author === member.name));
   const pending = myPosts.filter((p) => p.status === 'pending').length;
   const approved = myPosts.filter((p) => p.status === 'approved').length;
   const rejected = myPosts.filter((p) => p.status === 'rejected').length;
+  const tasks = member
+    ? [
+        { key: 'bind', label: '绑定成员档案', done: true, note: `已通过 QQ ${member.qq ? maskQQ(member.qq) : user.qqMasked} 锁定` },
+        { key: 'profile', label: '完善档案信息', done: Boolean(member.bio && member.avatar), note: member.bio ? '简介已填写' : '可在成员档案中补充简介' },
+        { key: 'publish', label: '发布作品动态', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
+      ]
+    : [
+        { key: 'bind', label: '绑定成员档案', done: false, note: '当前为普通用户，管理员可在后台转为成员' },
+        { key: 'publish', label: '发布作品动态', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
+      ];
   res.json({
-    member: publicMember(member),
-    tasks: [
-      { key: 'bind', label: '绑定成员档案', done: true, note: `已通过 QQ ${member.qq ? maskQQ(member.qq) : maskQQ(session.member)} 锁定` },
-      { key: 'profile', label: '完善档案信息', done: Boolean(member.bio && member.avatar), note: member.bio ? '简介已填写' : '可在成员档案中补充简介' },
-      { key: 'publish', label: '发布作品动态', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
-    ],
+    user: publicUser(user),
+    member: member ? publicMember(member) : null,
+    tasks,
     stats: { total: myPosts.length, pending, approved, rejected },
     posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, false, req)),
   });
@@ -553,6 +746,7 @@ function publicPost(post, includeContent, req) {
     category: post.category,
     cover: absoluteUploads(req, post.cover || ''),
     link: post.link || '',
+    meta: post.meta || {},
     status: post.status,
     author: post.author,
     authorQQ: maskQQ(post.authorQQ),
@@ -578,15 +772,21 @@ function saveCover(cover) {
   return '/uploads/' + name;
 }
 
-app.post('/api/posts', requireMember, (req, res) => {
-  if (!rateLimit('post:' + req.member.name, 6, 60 * 60 * 1000)) return safeJson(res, 429, { error: '投稿过于频繁，请稍后再试' });
-  const kind = req.body?.kind === 'work' ? 'work' : 'dynamic';
+app.post('/api/posts', requireUser, (req, res) => {
+  if (!rateLimit('post:' + req.user.qq, 6, 60 * 60 * 1000)) return safeJson(res, 429, { error: '投稿过于频繁，请稍后再试' });
+  const kind = ['work', 'map'].includes(req.body?.kind) ? req.body.kind : 'dynamic';
   const title = String(req.body?.title || '').trim();
   const category = String(req.body?.category || '工作室动态').trim();
   const content = String(req.body?.content || '').trim();
   const link = String(req.body?.link || '').trim();
+  const meta = {
+    platform: String(req.body?.platform || '').slice(0, 20),
+    mapType: String(req.body?.mapType || '').slice(0, 20),
+    mapStatus: String(req.body?.mapStatus || '').slice(0, 20),
+    tags: String(req.body?.tags || '').slice(0, 100),
+  };
   if (title.length < 2 || title.length > 80) return safeJson(res, 400, { error: '标题需为 2-80 个字' });
-  if (!CATEGORIES.includes(category)) return safeJson(res, 400, { error: '分类不正确' });
+  if (kind !== 'map' && !CATEGORIES.includes(category)) return safeJson(res, 400, { error: '分类不正确' });
   if (content.length < 3 || content.length > 5000) return safeJson(res, 400, { error: '正文需为 3-5000 个字' });
   if (link && !/^https?:\/\//i.test(link)) return safeJson(res, 400, { error: '作品链接必须以 http(s):// 开头' });
 
@@ -601,13 +801,14 @@ app.post('/api/posts', requireMember, (req, res) => {
     id: db.nextPostId++,
     kind,
     title,
-    category,
+    category: kind === 'map' ? '地图开发' : category,
     content,
     cover,
     link,
+    meta,
     status: 'pending',
-    author: req.member.name,
-    authorQQ: req.member.qq || '',
+    author: req.member ? req.member.name : req.user.name,
+    authorQQ: req.user.qq,
     createdAt: nowMs(),
     reviewedAt: null,
     reviewNote: '',
@@ -621,7 +822,7 @@ app.get('/api/posts', (req, res) => {
   const kind = req.query.kind;
   const limit = Math.min(Math.max(Number.parseInt(req.query.limit, 10) || 50, 1), 100);
   let list = db.posts.filter((p) => p.status === 'approved');
-  if (kind === 'work' || kind === 'dynamic') list = list.filter((p) => p.kind === kind);
+  if (kind === 'work' || kind === 'dynamic' || kind === 'map') list = list.filter((p) => p.kind === kind);
   list = list.sort((a, b) => b.createdAt - a.createdAt).slice(0, limit).map((p) => publicPost(p, false, req));
   res.json({ posts: list });
 });
@@ -633,7 +834,7 @@ app.get('/api/posts/:id', (req, res) => {
   if (!post) return safeJson(res, 404, { error: '文章不存在' });
   const session = readSession(req, 'member');
   const admin = readSession(req, 'review');
-  if (post.status !== 'approved' && !admin && (!session || session.member !== post.author)) {
+  if (post.status !== 'approved' && !admin && (!session || String(session.qq) !== String(post.authorQQ))) {
     return safeJson(res, 404, { error: '文章不存在或尚未通过审核' });
   }
   res.json({ post: publicPost(post, true, req) });
@@ -677,27 +878,80 @@ app.post('/api/memorial/messages', (req, res) => {
 /* 审核站                                                              */
 /* ------------------------------------------------------------------ */
 
-app.post('/api/review/login', (req, res) => {
-  const key = String(req.body?.key || '').trim();
+app.post('/api/review/send-code', async (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
   const ip = clientIp(req);
-  if (!rateLimit('review:' + ip, 10, 10 * 60 * 1000)) return safeJson(res, 429, { error: '尝试次数过多，请稍后再试' });
-  if (!key || !verifyAdminKey(key)) return safeJson(res, 401, { error: '管理员密钥不正确' });
+  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '请填写 QQ 邮箱，例如 123456@qq.com' });
+  if (!rateLimit('review-send:ip:' + ip, 10, 60 * 60 * 1000)) return safeJson(res, 429, { error: '操作过于频繁，请稍后再试' });
+  if (!rateLimit('review-send:email:' + email, 5, 60 * 60 * 1000)) return safeJson(res, 429, { error: '该邮箱验证码发送过于频繁' });
+  if (!rateLimit('review-send:cold:' + email, 1, 60 * 1000)) return safeJson(res, 429, { error: '请 60 秒后再获取验证码' });
+  const entry = db.whitelist[email];
+  if (!entry || !entry.active) return safeJson(res, 403, { error: '该邮箱不在管理员白名单中' });
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  memoryCodes.set('review:' + email, code);
+  db.reviewCodes[email] = {
+    hash: sha256('review:' + email + ':' + code + ':' + config.SESSION_SECRET),
+    expiresAt: nowMs() + config.CODE_TTL_SECONDS * 1000,
+    attempts: 0,
+    ip,
+  };
+  saveDb();
+  try {
+    await sendCodeMail(email, code);
+    const body = { ok: true, expiresIn: config.CODE_TTL_SECONDS, name: entry.name, role: entry.role };
+    if (config.IS_TEST) body.devCode = code;
+    return safeJson(res, 200, body);
+  } catch (err) {
+    console.error('[mail] 管理员验证码发送失败:', err.message);
+    return safeJson(res, 502, { error: '验证码邮件发送失败，请稍后重试' });
+  }
+});
+
+app.post('/api/review/verify', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const code = String(req.body?.code || '').replace(/\s+/g, '');
+  const ip = clientIp(req);
+  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '邮箱格式不正确' });
+  if (!/^\d{6}$/.test(code)) return safeJson(res, 400, { error: '请输入 6 位验证码' });
+  if (!rateLimit('review-verify:ip:' + ip, 30, 10 * 60 * 1000)) return safeJson(res, 429, { error: '尝试次数过多，请稍后再试' });
+  const entry = db.whitelist[email];
+  if (!entry || !entry.active) return safeJson(res, 403, { error: '该邮箱不在管理员白名单中' });
+  const record = db.reviewCodes[email];
+  if (!record) return safeJson(res, 400, { error: '请先获取验证码' });
+  if (record.expiresAt <= nowMs()) {
+    delete db.reviewCodes[email];
+    saveDb();
+    return safeJson(res, 400, { error: '验证码已过期，请重新获取' });
+  }
+  if (record.attempts >= 5) return safeJson(res, 429, { error: '验证码错误次数过多，请重新获取' });
+  const expected = sha256('review:' + email + ':' + code + ':' + config.SESSION_SECRET);
+  if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(record.hash))) {
+    record.attempts += 1;
+    saveDb();
+    return safeJson(res, 400, { error: '验证码不正确' });
+  }
+  delete db.reviewCodes[email];
   const ttl = config.ADMIN_SESSION_HOURS * 60 * 60;
-  const session = issueSession('review', null, ttl);
+  const session = issueSession('review', { email, name: entry.name, role: entry.role, memberName: entry.memberName || '' }, ttl);
   db.sessions[session.hash].ip = ip;
   saveDb();
   res.cookie('acns_review', session.token, {
     httpOnly: true,
-    sameSite: 'strict',
-    secure: /^https:/i.test(config.PUBLIC_ORIGIN),
+    sameSite: 'none',
+    secure: true,
     path: '/',
     maxAge: ttl * 1000,
   });
-  res.json({ ok: true, token: session.token, expiresAt: nowMs() + ttl * 1000 });
+  res.json({ ok: true, token: session.token, name: entry.name, role: entry.role, email, expiresAt: nowMs() + ttl * 1000 });
+});
+
+app.post('/api/review/login', (req, res) => {
+  safeJson(res, 410, { error: '管理员密钥已停用，请使用白名单 QQ 邮箱验证码登录' });
 });
 
 app.get('/api/review/me', requireAdmin, (req, res) => {
-  res.json({ ok: true, expiresAt: req.session.expiresAt });
+  res.json({ ok: true, name: req.admin.name, role: req.admin.role, email: req.admin.email, expiresAt: req.session.expiresAt });
 });
 
 app.get('/api/review/posts', requireAdmin, (req, res) => {
@@ -713,13 +967,237 @@ app.post('/api/review/posts/:id', requireAdmin, (req, res) => {
   const post = db.posts.find((p) => p.id === id);
   if (!post) return safeJson(res, 404, { error: '投稿不存在' });
   const action = String(req.body?.action || '');
-  if (action !== 'approve' && action !== 'reject') return safeJson(res, 400, { error: '操作不正确' });
-  post.status = action === 'approve' ? 'approved' : 'rejected';
-  post.reviewNote = String(req.body?.note || '').slice(0, 300);
-  post.reviewedAt = nowMs();
-  post.reviewedBy = 'admin';
+  if (action === 'approve' || action === 'reject') {
+    post.status = action === 'approve' ? 'approved' : 'rejected';
+    post.reviewNote = String(req.body?.note || '').slice(0, 300);
+    post.reviewedAt = nowMs();
+    post.reviewedBy = req.admin.name;
+  } else if (action === 'remove') {
+    post.status = 'removed';
+    post.reviewNote = String(req.body?.note || '管理员下架').slice(0, 300);
+    post.reviewedAt = nowMs();
+    post.reviewedBy = req.admin.name;
+  } else if (action === 'restore') {
+    post.status = 'approved';
+    post.reviewedAt = nowMs();
+    post.reviewedBy = req.admin.name;
+  } else if (action === 'edit') {
+    if (req.body.title !== undefined) post.title = String(req.body.title).trim().slice(0, 80);
+    if (req.body.category !== undefined) post.category = String(req.body.category).trim().slice(0, 30);
+    if (req.body.content !== undefined) post.content = String(req.body.content).slice(0, 5000);
+    if (req.body.cover !== undefined) {
+      try { post.cover = saveCover(String(req.body.cover || '')); } catch (err) { return safeJson(res, 400, { error: err.message }); }
+    }
+    if (req.body.link !== undefined) post.link = String(req.body.link).trim().slice(0, 1000);
+    if (req.body.meta && typeof req.body.meta === 'object') post.meta = { ...(post.meta || {}), ...req.body.meta };
+    post.reviewedAt = nowMs();
+    post.reviewedBy = req.admin.name;
+  } else {
+    return safeJson(res, 400, { error: '操作不正确' });
+  }
   saveDb();
   res.json({ ok: true, post: publicPost(post, true, req) });
+});
+
+/* ---------------- 用户管理 ---------------- */
+
+app.get('/api/review/users', requireAdmin, (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const users = Object.values(db.users)
+    .filter((u) => !q || String(u.qq).includes(q) || String(u.email).toLowerCase().includes(q) || String(u.name).toLowerCase().includes(q))
+    .sort((a, b) => (b.lastLogin || 0) - (a.lastLogin || 0))
+    .map((u) => ({ ...publicUser(u), member: u.memberName ? publicAdminMember(memberByName.get(u.memberName) || { name: u.memberName }) : null }));
+  res.json({ users });
+});
+
+app.post('/api/review/users/:qq/block', requireAdmin, (req, res) => {
+  const qq = String(req.params.qq);
+  const user = db.users[qq];
+  if (!user) return safeJson(res, 404, { error: '用户不存在' });
+  user.status = req.body?.blocked === false ? 'active' : 'blocked';
+  saveDb();
+  res.json({ ok: true, user: publicUser(user) });
+});
+
+app.post('/api/review/users/:qq/role', requireAdmin, (req, res) => {
+  const qq = String(req.params.qq);
+  const user = db.users[qq];
+  if (!user) return safeJson(res, 404, { error: '用户不存在' });
+  const role = String(req.body?.role || '');
+  if (role === 'member') {
+    const memberName = String(req.body?.memberName || '').trim();
+    const member = memberByName.get(memberName);
+    if (!member) return safeJson(res, 404, { error: '成员档案不存在' });
+    user.role = 'member';
+    user.memberName = member.name;
+    user.name = member.name;
+    db.bindings[qq] = member.name;
+  } else if (role === 'user') {
+    user.role = 'user';
+    user.memberName = '';
+    if (/^用户\d{4}$/.test(user.name || '') || memberByName.has(user.name)) user.name = `用户${qq.slice(-4)}`;
+  } else {
+    return safeJson(res, 400, { error: '角色不正确' });
+  }
+  saveDb();
+  res.json({ ok: true, user: publicUser(user) });
+});
+
+/* ---------------- 成员资料 ---------------- */
+
+app.get('/api/review/members', requireAdmin, (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const list = members
+    .filter((m) => !q || String(m.name).toLowerCase().includes(q) || String(m.id).includes(q) || String(m.qq).includes(q))
+    .map(publicAdminMember);
+  res.json({ members: list, bindings: db.bindings });
+});
+
+app.post('/api/review/members/:name', requireAdmin, (req, res) => {
+  const name = String(req.params.name);
+  const member = memberByName.get(name);
+  if (!member) return safeJson(res, 404, { error: '成员不存在' });
+  const body = req.body || {};
+  if (body.id !== undefined) {
+    const id = String(body.id).trim();
+    if (id && !/^\d{10,12}$/.test(id)) return safeJson(res, 400, { error: '成员编号应为 10-12 位数字' });
+    member.id = id;
+  }
+  if (body.qq !== undefined) {
+    const qq = String(body.qq).trim();
+    if (qq && !/^\d{5,12}$/.test(qq)) return safeJson(res, 400, { error: 'QQ 号应为 5-12 位数字' });
+    const oldQQ = member.qq;
+    member.qq = qq;
+    if (oldQQ && oldQQ !== qq) delete db.bindings[oldQQ];
+    if (qq) db.bindings[qq] = member.name;
+  }
+  if (body.role !== undefined) member.role = String(body.role).trim().slice(0, 40);
+  if (body.groups !== undefined) {
+    member.groups = Array.isArray(body.groups)
+      ? body.groups.map((g) => String(g).trim()).filter(Boolean)
+      : String(body.groups).split(/[,，、\s]+/).filter(Boolean);
+  }
+  if (body.minid !== undefined) member.minid = String(body.minid).trim().slice(0, 80);
+  if (body.joinDate !== undefined) member.joinDate = String(body.joinDate).trim().slice(0, 20);
+  if (body.avatar !== undefined) member.avatar = String(body.avatar).trim().slice(0, 1000);
+  if (body.bio !== undefined) member.bio = String(body.bio).trim().slice(0, 500);
+
+  db.memberOverrides[member.name] = {
+    role: member.role,
+    groups: member.groups,
+    qq: member.qq,
+    id: member.id,
+    minid: member.minid,
+    joinDate: member.joinDate,
+    avatar: member.avatar,
+    bio: member.bio,
+  };
+  syncMemberIssue(member);
+  saveDb();
+  persistMembers();
+  const linkedUser = db.users[member.qq];
+  if (linkedUser) {
+    linkedUser.role = 'member';
+    linkedUser.memberName = member.name;
+    linkedUser.name = member.name;
+    saveDb();
+  }
+  res.json({ ok: true, member: publicAdminMember(member) });
+});
+
+/* ---------------- 内容管理 ---------------- */
+
+app.get('/api/review/content', requireAdmin, (req, res) => {
+  const type = canonicalType(String(req.query.type || 'maps'));
+  if (type !== 'maps' && type !== 'blogs') return safeJson(res, 400, { error: '类型不正确' });
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const list = content[type]
+    .filter((item) => !q || String(item.title || '').toLowerCase().includes(q) || String(item.number).includes(q))
+    .map((item) => ({
+      number: item.number,
+      title: item.title,
+      author: item.user?.login || '未知',
+      date: item.created_at || '',
+      hidden: isHidden(type, item.number),
+      body: item.body || '',
+    }));
+  res.json({ type, items: list });
+});
+
+app.post('/api/review/content/hide', requireAdmin, (req, res) => {
+  const type = canonicalType(String(req.body?.type || ''));
+  if (type !== 'maps' && type !== 'blogs') return safeJson(res, 400, { error: '类型不正确' });
+  const number = Number.parseInt(req.body?.number, 10);
+  const hidden = req.body?.hidden !== false;
+  db.hidden = db.hidden.filter((h) => !(h.type === type && Number(h.number) === number));
+  if (hidden) db.hidden.push({ type, number, hiddenAt: nowMs(), by: req.admin.name });
+  saveDb();
+  res.json({ ok: true, hidden });
+});
+
+app.post('/api/review/content/:type/:number', requireAdmin, (req, res) => {
+  const type = canonicalType(String(req.params.type));
+  if (type !== 'maps' && type !== 'blogs') return safeJson(res, 400, { error: '类型不正确' });
+  const number = Number.parseInt(req.params.number, 10);
+  const issue = content[type].find((item) => Number(item.number) === number);
+  if (!issue) return safeJson(res, 404, { error: '内容不存在' });
+  if (req.body?.title !== undefined) issue.title = String(req.body.title).trim().slice(0, 120);
+  if (req.body?.body !== undefined) issue.body = String(req.body.body).slice(0, 20000);
+  if (req.body?.hidden !== undefined) {
+    db.hidden = db.hidden.filter((h) => !(h.type === type && Number(h.number) === number));
+    if (req.body.hidden) db.hidden.push({ type, number, hiddenAt: nowMs(), by: req.admin.name });
+  }
+  saveDb();
+  persistMembers();
+  res.json({ ok: true, item: { number: issue.number, title: issue.title, hidden: isHidden(type, number) } });
+});
+
+/* ---------------- 白名单 ---------------- */
+
+app.get('/api/review/whitelist', requireAdmin, (req, res) => {
+  res.json({ whitelist: Object.values(db.whitelist).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)) });
+});
+
+app.post('/api/review/whitelist', requireAdmin, (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  const name = String(req.body?.name || '').trim().slice(0, 40);
+  const role = String(req.body?.role || '管理员').trim().slice(0, 40);
+  const memberName = String(req.body?.memberName || '').trim();
+  if (!/^\d{5,12}@qq\.com$/.test(email)) return safeJson(res, 400, { error: '请填写 QQ 邮箱' });
+  if (memberName && !memberByName.has(memberName)) return safeJson(res, 404, { error: '成员不存在' });
+  db.whitelist[email] = { email, name: name || memberName || '管理员', role, memberName, active: true, createdAt: nowMs() };
+  saveDb();
+  res.json({ ok: true, whitelist: Object.values(db.whitelist) });
+});
+
+app.delete('/api/review/whitelist/:email', requireAdmin, (req, res) => {
+  const email = String(req.params.email || '').toLowerCase();
+  if (email === req.admin.email) return safeJson(res, 400, { error: '不能移除当前登录账号' });
+  delete db.whitelist[email];
+  for (const [hash, session] of Object.entries(db.sessions)) {
+    if (session.kind === 'review' && session.email === email) delete db.sessions[hash];
+  }
+  saveDb();
+  res.json({ ok: true });
+});
+
+/* ---------------- 快速搜索 ---------------- */
+
+app.get('/api/review/search', requireAdmin, (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  if (!q) return res.json({ members: [], users: [], posts: [], content: [] });
+  const membersHit = members.filter((m) => String(m.name).toLowerCase().includes(q) || String(m.id).includes(q) || String(m.qq).includes(q)).slice(0, 20).map(publicAdminMember);
+  const usersHit = Object.values(db.users).filter((u) => String(u.qq).includes(q) || String(u.email).toLowerCase().includes(q) || String(u.name).toLowerCase().includes(q)).slice(0, 20).map(publicUser);
+  const postsHit = db.posts.filter((p) => String(p.title).toLowerCase().includes(q) || String(p.id) === q || String(p.author).toLowerCase().includes(q)).slice(0, 20).map((p) => publicPost(p, false, req));
+  const contentHit = [];
+  for (const type of ['maps', 'blogs']) {
+    for (const item of content[type]) {
+      if (String(item.number) === q || String(item.title || '').toLowerCase().includes(q)) {
+        contentHit.push({ type, number: item.number, title: item.title, hidden: isHidden(type, item.number) });
+      }
+    }
+  }
+  res.json({ members: membersHit, users: usersHit, posts: postsHit, content: contentHit.slice(0, 30) });
 });
 
 app.get('/api/review/messages', requireAdmin, (req, res) => {
@@ -752,22 +1230,15 @@ app.get('/api/review/stats', requireAdmin, (req, res) => {
       approved: db.messages.filter((m) => m.status === 'approved').length,
     },
     members: { total: members.length, withQQ: members.filter((m) => m.qq).length, manualBindings: Object.keys(db.bindings).length },
+    users: {
+      total: Object.keys(db.users).length,
+      blocked: Object.values(db.users).filter((u) => u.status === 'blocked').length,
+      members: Object.values(db.users).filter((u) => u.role === 'member').length,
+      ordinary: Object.values(db.users).filter((u) => u.role !== 'member').length,
+    },
+    whitelist: Object.keys(db.whitelist).length,
+    hidden: db.hidden.length,
     tributes: db.tributes,
-  });
-});
-
-app.get('/api/review/members', requireAdmin, (req, res) => {
-  res.json({
-    members: members.map((m) => ({
-      name: m.name,
-      role: m.role,
-      groups: m.groups,
-      id: m.id,
-      qq: m.qq || '',
-      qqMasked: maskQQ(m.qq),
-      boundQQ: Object.keys(db.bindings).find((qq) => db.bindings[qq] === m.name) || '',
-    })),
-    bindings: db.bindings,
   });
 });
 
