@@ -157,6 +157,7 @@
 
       $('loginBtn').addEventListener('click', function () {
         var key = $('keyInput').value.trim();
+        if (/\.github\.io$/i.test(location.hostname)) { $('loginMsg').textContent = '审核站仅在工作室服务器上运行，请通过服务器地址访问。'; return; }
         if (!key) { $('loginMsg').textContent = '请输入管理员密钥'; return; }
         $('loginBtn').disabled = true; $('loginBtn').textContent = '验证中…';
         api('/api/review/login', { method: 'POST', body: JSON.stringify({ key: key }) }).then(function (d) {
