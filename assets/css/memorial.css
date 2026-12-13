@@ -574,3 +574,30 @@ p, span, li, div { border-color: var(--line); }
 .dl-line:hover { border-color: #77736b !important; color: #fff !important; }
 .dl-line.active { background: #e8e4da !important; color: #0a0a0b !important; border-color: #e8e4da !important; }
 .map-section::before { opacity: .06 !important; filter: grayscale(1) brightness(.5) !important; }
+
+
+/* 地图库筛选与详情卡 */
+.page-header h1 {
+  background: none !important;
+  -webkit-text-fill-color: #f0ece3 !important;
+  color: #f0ece3 !important;
+}
+.filter-label { color: #7d7970 !important; }
+.filter-item {
+  background: #101012 !important;
+  color: #a7a297 !important;
+  border: 1px solid #2e2e31 !important;
+}
+.filter-item:hover { border-color: #77736b !important; color: #fff !important; }
+.filter-item.active { background: #e8e4da !important; color: #0a0a0b !important; border-color: #e8e4da !important; }
+.map-card .body .desc-box, .desc-box {
+  background: #0a0a0b !important;
+  color: #a7a297 !important;
+  border: 1px solid #2a2a2d !important;
+}
+.search-bar .search-btn, .search-btn {
+  background: #17171a !important;
+  color: #d8d2c4 !important;
+  border: 1px solid #3a3a3e !important;
+}
+.search-bar .search-btn:hover, .search-btn:hover { background: #222225 !important; border-color: #77736b !important; }
