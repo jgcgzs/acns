@@ -12,7 +12,7 @@
   var forceNormal = /[?&]normal=1/.test(location.search);
   window.ACNS_CONFIG = {
     API_BASE: localHosts.test(location.hostname) ? '' : server,
-    MEMORIAL: !forceNormal && Date.now() < memorialEnd,
+    MEMORIAL: false,
     MEMORIAL_END: memorialEnd
   };
 })();
