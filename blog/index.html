@@ -1569,7 +1569,7 @@
                 var blogApi = window.ACNS_DATA.issuesUrl('blogs');
                 var memberApi = window.ACNS_DATA.issuesUrl('members');
                 var mapApi = window.ACNS_DATA.issuesUrl('maps');
-                var localApi = ((window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '') + '/api/posts?limit=100';
+                var localApi = ((window.ACNS_CONFIG && window.ACNS_CONFIG.DATA_BASE) || '') + '/api/posts?limit=100';
 
                 Promise.all([
                     fetch(blogApi).then(function(r) { return r.ok ? r.json() : []; }),

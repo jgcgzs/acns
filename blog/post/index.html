@@ -1055,7 +1055,7 @@
                 var REPO_NAME = 'acns';
                 var isLocalPost = /^local-/.test(issueNumber);
                 var apiUrl = window.ACNS_DATA.issueUrl('blogs', issueNumber);
-                var localUrl = ((window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '') + '/api/posts/' + issueNumber;
+                var localUrl = ((window.ACNS_CONFIG && window.ACNS_CONFIG.DATA_BASE) || '') + '/api/posts/' + issueNumber;
 
                 function loadIssue() {
                     if (!isLocalPost) {
