@@ -5,7 +5,7 @@
 (function () {
   var localHosts = /^(localhost|127\.0\.0\.1|192\.168\.0\.108)$/;
   var official = 'https://api.stsge.cn';
-  var dataServer = official + '/acns';
+  var dataServer = official + '/api/acns';
   window.XC_CONFIG = Object.freeze({
     API_BASE: official,
     API_VERSION: 'v1',
