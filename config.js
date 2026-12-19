@@ -4,7 +4,7 @@
  */
 (function () {
   var localHosts = /^(localhost|127\.0\.0\.1|192\.168\.0\.108)$/;
-  var server = 'https://d9a80e3286743ee4-118-251-53-78.serveousercontent.com';
+  var server = 'https://piece-hosts-ministry-closing.trycloudflare.com';
   window.ACNS_CONFIG = {
     API_BASE: localHosts.test(location.hostname) ? '' : server
   };
