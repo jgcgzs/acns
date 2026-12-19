@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * 极光创工作室 · 国家公祭日版
+ * 极光创工作室官网
  * 单文件服务端：静态站点 + QQ 邮箱验证码登录 + 成员档案绑定 + 投稿审核 + 在线公祭
  * 数据使用 data/db.json，避免额外数据库依赖。
  */
@@ -26,7 +26,7 @@ const MEMBERS_FILE = fs.existsSync(path.join(DATA, 'members.json'))
 const UPLOAD_DIR = path.join(DATA, 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
-const CATEGORIES = ['工作室动态', '地图开发', '建筑教程', '玩法设计', '成员访谈', '活动记录', '国家公祭日'];
+const CATEGORIES = ['工作室动态', '地图开发', '建筑教程', '玩法设计', '成员访谈', '活动记录'];
 const TRIBUTE_KEYS = ['flower', 'candle', 'bell'];
 
 /* ------------------------------------------------------------------ */
@@ -229,7 +229,7 @@ function writeAdminKeyFile(key) {
   try {
     fs.mkdirSync(path.dirname(config.ADMIN_KEY_FILE), { recursive: true });
     const content = [
-      '极光创工作室 · 国家公祭日版',
+      '极光创工作室',
       '管理员审核密钥（请勿外传）',
       '========================================',
       `审核网站：${config.REVIEW_URL}`,
@@ -501,13 +501,13 @@ async function sendCodeMail(email, code) {
   await transporter.sendMail({
     from: config.SMTP.from,
     to: email,
-    subject: '【极光创工作室】国家公祭日版登录验证码',
-    text: `你的登录验证码是 ${code}，10 分钟内有效。\n\n极光创工作室 · 国家公祭日版\n铭记历史，勿忘国耻。`,
+    subject: '【极光创工作室】登录验证码',
+    text: `你的登录验证码是 ${code}，10 分钟内有效。\n\n极光创工作室`,
     html: `<div style="background:#0b0b0c;color:#e8e4da;padding:28px;font-family:-apple-system,'Microsoft YaHei',sans-serif;">
       <div style="max-width:520px;margin:0 auto;border:1px solid #2a2a2d;padding:28px;">
-        <div style="font-size:12px;letter-spacing:3px;color:#8f8b82;">1937.12.13 — 南京大屠杀死难者国家公祭日</div>
+        <div style="font-size:12px;letter-spacing:3px;color:#8f8b82;">极光创工作室</div>
         <h2 style="font-weight:500;letter-spacing:2px;margin:18px 0 10px;">登录验证码</h2>
-        <p style="color:#b9b4a9;font-size:14px;">你正在登录极光创工作室国家公祭日版，请输入以下验证码：</p>
+        <p style="color:#b9b4a9;font-size:14px;">你正在登录极光创工作室，请输入以下验证码：</p>
         <div style="font-size:34px;letter-spacing:10px;color:#fff;margin:22px 0;border-top:1px solid #2a2a2d;border-bottom:1px solid #2a2a2d;padding:18px 0;text-align:center;">${code}</div>
         <p style="color:#7d7970;font-size:12px;line-height:1.8;">验证码 10 分钟内有效。若非本人操作，请忽略本邮件。<br>铭记历史，缅怀先烈，珍爱和平，开创未来。</p>
       </div>
@@ -562,13 +562,13 @@ app.use('/uploads', express.static(UPLOAD_DIR, { maxAge: '1d', fallthrough: fals
 /* ------------------------------------------------------------------ */
 
 app.get('/api/health', (req, res) => {
-  res.json({ ok: true, site: 'acns', edition: 'national-memorial-day', time: new Date().toISOString() });
+  res.json({ ok: true, site: 'acns', edition: 'standard', time: new Date().toISOString() });
 });
 
 app.get('/api/config', (req, res) => {
   res.json({
     site: config.SITE_NAME,
-    edition: '国家公祭日版',
+    edition: '标准版',
     memorialYear: config.MEMORIAL_YEAR,
     mail: config.MAIL_MODE === 'disabled' ? 'unconfigured' : 'ready',
     reviewUrl: '/review/',
@@ -733,11 +733,11 @@ app.get('/api/me', requireUser, (req, res) => {
     ? [
         { key: 'bind', label: '绑定成员档案', done: true, note: `已通过 QQ ${member.qq ? maskQQ(member.qq) : user.qqMasked} 锁定` },
         { key: 'profile', label: '完善档案信息', done: Boolean(member.bio && member.avatar), note: member.bio ? '简介已填写' : '可在成员档案中补充简介' },
-        { key: 'publish', label: '发布作品动态', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
+        { key: 'publish', label: '发布内容', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可发布内容，审核通过后展示' },
       ]
     : [
         { key: 'bind', label: '绑定成员档案', done: false, note: '当前为普通用户，管理员可在后台转为成员' },
-        { key: 'publish', label: '发布作品动态', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
+        { key: 'publish', label: '发布内容', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
       ];
   res.json({
     user: publicUser(user),
@@ -1343,7 +1343,7 @@ let server = null;
 
 function start() {
   server = app.listen(config.PORT, config.HOST, () => {
-    console.log(`[acns] 国家公祭日版已启动: http://127.0.0.1:${config.PORT}/`);
+    console.log(`[acns] 官网已启动: http://127.0.0.1:${config.PORT}/`);
     console.log(`[acns] 审核站: http://127.0.0.1:${config.PORT}/review/`);
     console.log(`[acns] 邮件模式: ${config.MAIL_MODE}`);
   });

@@ -121,7 +121,7 @@
     <div class="review-top">
       <div>
         <h1>管理后台</h1>
-        <div class="sub" id="adminWho">极光创工作室 · 国家公祭日版</div>
+        <div class="sub" id="adminWho">极光创工作室 · 管理后台</div>
       </div>
       <div class="right">
         <a class="btn" href="https://jgcgzs.github.io/acns/" style="text-decoration:none;">返回站点</a>
@@ -141,12 +141,12 @@
     <div class="stats" id="stats"></div>
 
     <div class="tabs">
-      <button class="on" data-tab="posts">投稿审核 <span id="pendingPosts"></span></button>
+      <button class="on" data-tab="posts">内容审核 <span id="pendingPosts"></span></button>
       <button data-tab="content">内容管理</button>
       <button data-tab="members">成员管理</button>
       <button data-tab="users">用户管理</button>
       <button data-tab="whitelist">白名单</button>
-      <button data-tab="messages">公祭留言 <span id="pendingMessages"></span></button>
+      <button data-tab="messages">留言管理 <span id="pendingMessages"></span></button>
     </div>
 
     <div id="tab-posts">
@@ -158,7 +158,7 @@
           <option value="rejected">已驳回</option>
           <option value="all">全部</option>
         </select>
-        <span class="hint">可编辑、通过、驳回、下架、恢复成员投稿。</span>
+        <span class="hint">可编辑、通过、驳回、下架、恢复成员内容。</span>
       </div>
       <div class="list" id="postList"></div>
     </div>
@@ -322,7 +322,7 @@
       function loadAll() {
         api('/api/review/stats').then(function (s) {
           $('stats').innerHTML = [
-            '<div class="stat"><b>' + s.posts.pending + '</b><span>待审核投稿</span></div>',
+            '<div class="stat"><b>' + s.posts.pending + '</b><span>待审核内容</span></div>',
             '<div class="stat"><b>' + s.posts.approved + '</b><span>已发布</span></div>',
             '<div class="stat"><b>' + s.users.total + '</b><span>注册用户</span></div>',
             '<div class="stat"><b>' + s.users.blocked + '</b><span>已拉黑</span></div>',
@@ -359,8 +359,8 @@
           html += '<h4>动态 / 地图（编号）</h4>' + (d.content.length ? d.content.map(function (c) {
             return '<div class="hit"><span>' + (c.type === 'maps' ? '地图' : '动态') + ' #' + esc(c.number) + ' · ' + esc(c.title) + (c.hidden ? ' · 已下架' : '') + '</span><button class="btn sm" data-content-type="' + esc(c.type) + '" data-content-number="' + esc(c.number) + '">编辑内容</button></div>';
           }).join('') : '<div class="hint">无</div>');
-          html += '<h4>投稿</h4>' + (d.posts.length ? d.posts.map(function (p) {
-            return '<div class="hit"><span>#' + esc(p.id) + ' · ' + esc(p.title) + ' · ' + esc(p.status) + '</span><button class="btn sm" data-post="' + esc(p.id) + '">编辑投稿</button></div>';
+          html += '<h4>内容</h4>' + (d.posts.length ? d.posts.map(function (p) {
+            return '<div class="hit"><span>#' + esc(p.id) + ' · ' + esc(p.title) + ' · ' + esc(p.status) + '</span><button class="btn sm" data-post="' + esc(p.id) + '">编辑内容</button></div>';
           }).join('') : '<div class="hint">无</div>');
           $('searchResults').innerHTML = html; $('searchResults').classList.remove('hidden');
           $('searchResults').querySelectorAll('[data-member]').forEach(function (b) { b.addEventListener('click', function () { openMemberEditor(b.dataset.member); }); });
@@ -378,7 +378,7 @@
         var status = $('postStatus').value;
         api('/api/review/posts?status=' + encodeURIComponent(status)).then(function (d) {
           var wrap = $('postList');
-          if (!d.posts.length) { wrap.innerHTML = '<div class="empty">暂无投稿。</div>'; return; }
+          if (!d.posts.length) { wrap.innerHTML = '<div class="empty">暂无内容。</div>'; return; }
           wrap.innerHTML = d.posts.map(function (p) {
             var acts = '';
             if (p.status === 'pending') acts = '<button class="btn ok" data-act="approve" data-id="' + p.id + '">通过</button><button class="btn danger" data-act="reject" data-id="' + p.id + '">驳回</button>';
@@ -553,18 +553,18 @@
       function openPostEditor(id) {
         api('/api/review/posts?status=all').then(function (d) {
           var p = d.posts.find(function (x) { return String(x.id) === String(id); });
-          if (!p) { toast('投稿不存在'); return; }
+          if (!p) { toast('内容不存在'); return; }
           openModal([
-            '<h3>编辑投稿 #' + esc(id) + '</h3><div class="sub">修改后可继续审核、下架或恢复。</div>',
+            '<h3>编辑内容 #' + esc(id) + '</h3><div class="sub">修改后可继续审核、下架或恢复。</div>',
             '<div class="field"><label>标题</label><input id="epTitle" value="' + esc(p.title) + '"></div>',
             '<div class="grid2"><div class="field"><label>分类</label><input id="epCat" value="' + esc(p.category) + '"></div><div class="field"><label>封面</label><input id="epCover" value="' + esc(p.cover || '') + '"></div></div>',
             '<div class="field"><label>正文</label><textarea id="epBody" style="min-height:220px;">' + esc(p.content || '') + '</textarea></div>',
             '<div class="field"><label>作品链接</label><input id="epLink" value="' + esc(p.link || '') + '"></div>',
-            '<button class="btn dark" id="epSave">保存投稿</button><div class="hint" id="epMsg" style="margin-top:8px;"></div>'
+            '<button class="btn dark" id="epSave">保存内容</button><div class="hint" id="epMsg" style="margin-top:8px;"></div>'
           ].join(''));
           $('epSave').addEventListener('click', function () {
             api('/api/review/posts/' + id, { method: 'POST', body: JSON.stringify({ action: 'edit', title: $('epTitle').value, category: $('epCat').value, cover: $('epCover').value, content: $('epBody').value, link: $('epLink').value }) })
-              .then(function () { toast('投稿已保存'); closeModal(); loadAll(); }).catch(function (err) { $('epMsg').textContent = err.message; });
+              .then(function () { toast('内容已保存'); closeModal(); loadAll(); }).catch(function (err) { $('epMsg').textContent = err.message; });
           });
         }).catch(handleErr);
       }

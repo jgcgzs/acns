@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>文章详情 · 国家公祭日版</title>
+    <title>文章详情 - 极光创工作室</title>
     <meta name="description" content="极光创工作室博客文章详情">
     <link rel="shortcut icon" href="https://user-assets.sxlcdn.com/images/1291382/FuDaZWAs3_92-0wUCjGg2zRMiHe5.png?imageMogr2/strip/auto-orient/thumbnail/64x64>/quality/90!/format/png" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
@@ -297,6 +297,8 @@
         .post-body pre { background: var(--white); padding: 1rem; overflow-x: auto; border-radius: 2px; border: 1px solid var(--border-light); margin: 1rem 0; }
         .post-body pre code { background: transparent; border: none; padding: 0; }
         .post-body img { max-width: 100%; height: auto; border-radius: 2px; margin: 1rem 0; box-shadow: var(--shadow-sm); }
+        .post-cover { margin: 1rem 0 1.4rem; }
+        .post-cover img { width: 100%; height: auto; border-radius: 4px; display: block; box-shadow: var(--shadow-sm); }
         .post-body a { color: var(--blue-primary); text-decoration: none; }
         .post-body a:hover { text-decoration: underline; }
         .post-body iframe { max-width: 100%; border: 1px solid var(--border-light); border-radius: 2px; margin: .8rem 0; }
@@ -704,6 +706,7 @@
                 var result = {
                     author: null,
                     categories: [],
+                    cover: null,
                     map: null,
                     cleanBody: body
                 };
@@ -720,6 +723,12 @@
                 if (catMatch && catMatch[1]) {
                     result.categories = catMatch[1].split(/[,，、\s]+/).filter(function(c) { return c.trim().length > 0; });
                     result.cleanBody = result.cleanBody.replace(/^分类[：:]\s*.+?[\n\r]/, '');
+                }
+
+                var coverMatch = result.cleanBody.match(/^封面[：:]\s*(.+?)\s*[\n\r]/i);
+                if (coverMatch && coverMatch[1]) {
+                    result.cover = coverMatch[1].trim();
+                    result.cleanBody = result.cleanBody.replace(/^封面[：:]\s*.+?[\n\r]/, '');
                 }
 
                 var mapMatch = result.cleanBody.match(/^地图[：:]\s*(.+?)\s*[\n\r]/i);
@@ -1063,6 +1072,7 @@
                         var d = new Date(p.createdAt || Date.now());
                         var date = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
                         var body = '作者：' + (p.author || '成员') + '\n分类：' + (p.category || '工作室动态') + '\n';
+                        if (p.cover) body += '封面：' + p.cover + '\n';
                         if (p.link) body += '地图：' + p.link + '\n';
                         body += '\n' + (p.content || '');
                         return { title: date + '-' + (p.title || '未命名'), body: body, user: { login: p.author || '成员', avatar_url: '' } };
@@ -1127,6 +1137,10 @@
                         }
                         html += '</div>'; // .post-header
 
+                        if (meta.cover && /^https?:\/\//i.test(meta.cover)) {
+                            html += '<div class="post-cover"><img src="' + escHtml(meta.cover) + '" alt="' + escHtml(displayTitle) + '" loading="lazy"></div>';
+                        }
+
                         html += '<div class="post-body">' + htmlContent + '</div>';
 
                         if (mapLink) {
@@ -1151,7 +1165,7 @@
                         html += '</div>'; // .post-wrapper
 
                         container.innerHTML = html;
-                        document.title = displayTitle + ' · 极创博客 · 国家公祭日版';
+                        document.title = displayTitle + ' · 极创博客';
 
                         if (!isOnlyEmbed) {
                             setTimeout(generateTOC, 100);

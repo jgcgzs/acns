@@ -8,7 +8,7 @@
   var script = document.currentScript;
   var ROOT = script ? new URL('../../', script.src) : new URL('/', location.href);
   var API_BASE = (window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '';
-  var MEMORIAL = !(window.ACNS_CONFIG && window.ACNS_CONFIG.MEMORIAL === false);
+  var MEMORIAL = false; // 公祭日已结束，固定使用原版界面
   if (!MEMORIAL) {
     var themeLink = document.querySelector('link[href*="memorial.css"]');
     if (themeLink) themeLink.href = themeLink.href.replace('memorial.css', 'account.css');
@@ -134,10 +134,10 @@
       var av = member ? avatarUrl(member) : (user.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + user.qq + '&spec=640' : '');
       var name = member ? member.name : (user.name || '用户');
       btn.innerHTML = (av ? '<img src="' + esc(av) + '" alt="">' : '<i class="fas fa-user"></i>') + '<span class="txt">' + esc(name) + '</span>';
-      btn.title = member ? '我的档案与任务' : '我的账号与投稿';
+      btn.title = '我的账号';
     } else {
       btn.innerHTML = '<i class="fas fa-user"></i><span class="txt">登录</span>';
-      btn.title = '邮箱登录';
+      btn.title = '登录';
     }
     var publish = document.getElementById('acnsNavPublish');
     var navLinks = document.getElementById('navLinks');
@@ -164,9 +164,9 @@
       '<div class="acns-modal" id="acnsLoginModal" role="dialog" aria-modal="true">',
       '  <div class="panel">',
       '    <button class="x" data-close>&times;</button>',
-      '    <div class="kicker">邮箱登录 · 成员档案绑定</div>',
+      '    <div class="kicker">账号登录</div>',
       '    <h3>登录</h3>',
-      '    <div class="sub">使用任意邮箱登录。管理员可把成员档案与邮箱绑定，绑定后再次登录会自动进入该成员账号。</div>',
+      '    <div class="sub">使用邮箱验证码登录。</div>',
       '    <div class="acns-steps"><span class="on"></span><span></span></div>',
       '    <div id="acnsLoginStep1">',
       '      <div class="acns-field"><label>邮箱</label><input id="acnsEmail" type="email" inputmode="email" placeholder="name@example.com" autocomplete="username"></div>',
@@ -188,15 +188,15 @@
       '<div class="acns-modal wide" id="acnsComposerModal" role="dialog" aria-modal="true">',
       '  <div class="panel">',
       '    <button class="x" data-close>&times;</button>',
-      '    <div class="kicker">成员投稿 · 审核后展示</div>',
-      '    <h3>发布作品动态</h3>',
-      '    <div class="sub">投稿将进入审核队列，管理员审核通过后展示在博客与首页。请勿发布娱乐性内容。</div>',
+      '    <div class="kicker">发布内容</div>',
+      '    <h3>发布内容</h3>',
+      '    <div class="sub">提交后进入审核队列，审核通过后展示。</div>',
       '    <div class="acns-tabs"><button type="button" class="on" data-kind="dynamic">动态</button><button type="button" data-kind="work">作品</button><button type="button" data-kind="map">地图</button></div>',
-      '    <div class="acns-field"><label>标题</label><input id="acnsPostTitle" maxlength="80" placeholder="例如：国家公祭日主题海报设计"></div>',
-      '    <div class="acns-field"><label>分类</label><select id="acnsPostCategory"><option>国家公祭日</option><option>工作室动态</option><option>地图开发</option><option>建筑教程</option><option>玩法设计</option><option>成员访谈</option><option>活动记录</option></select></div>',
+      '    <div class="acns-field"><label>标题</label><input id="acnsPostTitle" maxlength="80" placeholder="例如：我的作品标题"></div>',
+      '    <div class="acns-field"><label>分类</label><select id="acnsPostCategory"><option>工作室动态</option><option>地图开发</option><option>建筑教程</option><option>玩法设计</option><option>成员访谈</option><option>活动记录</option></select></div>',
       '    <div id="acnsMapFields" style="display:none"><div class="acns-field"><label>平台</label><select id="acnsMapPlatform"><option>迷你世界</option><option>Minecraft</option><option>双修</option></select></div><div class="acns-field"><label>类型</label><select id="acnsMapType"><option>地图</option><option>模型 / 模组</option></select></div><div class="acns-field"><label>状态</label><select id="acnsMapStatus"><option>策划中</option><option>制作中</option><option>更新中</option><option>待发布</option><option>测试中</option><option>已完结</option><option>精选</option></select></div><div class="acns-field"><label>标签（逗号分隔）</label><input id="acnsMapTags" placeholder="建筑，城市，交通"></div></div>',
       '    <div class="acns-field"><label>封面（可选）</label><input id="acnsPostCover" placeholder="https:// 图片地址，或点击下方上传"><label class="acns-file" for="acnsPostFile">点击上传图片（≤3MB）</label><input id="acnsPostFile" type="file" accept="image/*" hidden></div>',
-      '    <div class="acns-field"><label>正文</label><textarea id="acnsPostContent" maxlength="5000" placeholder="写下你的作品说明、创作记录或公祭日感想……"></textarea></div>',
+      '    <div class="acns-field"><label>正文</label><textarea id="acnsPostContent" maxlength="5000" placeholder="写下你的作品说明或创作记录……"></textarea></div>',
       '    <div class="acns-field" id="acnsLinkField" style="display:none"><label>作品链接（可选）</label><input id="acnsPostLink" placeholder="https://"></div>',
       '    <button class="acns-btn" id="acnsSubmitPost">提交审核</button>',
       '    <div class="acns-msg" id="acnsPostMsg"></div>',
@@ -235,7 +235,7 @@
       var reader = new FileReader();
       reader.onload = function () {
         document.getElementById('acnsPostCover').value = reader.result;
-        toast('图片已载入，提交时会随投稿上传', true);
+        toast('图片已载入，提交时会随内容上传', true);
       };
       reader.readAsDataURL(file);
     });
@@ -410,17 +410,17 @@
       }).join('');
       var posts = (data.posts || []).map(function (p) {
         return '<div class="p"><span>' + esc(p.title) + '</span><span class="st ' + esc(p.status) + '">' + ({ pending: '待审核', approved: '已发布', rejected: '未通过', removed: '已下架' }[p.status] || p.status) + '</span></div>';
-      }).join('') || '<div style="color:#6f6b63;font-size:12px;padding:12px 0;">还没有投稿记录。</div>';
+      }).join('') || '<div style="color:#6f6b63;font-size:12px;padding:12px 0;">还没有发布记录。</div>';
       body.innerHTML = [
         '<div class="acns-member-head">',
         av ? '<img src="' + esc(av) + '" alt="">' : '<div class="fallback">' + esc(displayName.charAt(0)) + '</div>',
         '<div><div class="nm">' + esc(displayName) + '</div><div class="rl">' + roleLine + '</div>',
         '<div class="tags">' + tags + '</div></div>',
         '</div>',
-        '<div class="acns-stats"><div class="s"><b>' + (data.stats.total || 0) + '</b><span>全部投稿</span></div><div class="s"><b>' + (data.stats.pending || 0) + '</b><span>待审核</span></div><div class="s"><b>' + (data.stats.approved || 0) + '</b><span>已发布</span></div><div class="s"><b>' + (data.stats.rejected || 0) + '</b><span>未通过</span></div></div>',
+        '<div class="acns-stats"><div class="s"><b>' + (data.stats.total || 0) + '</b><span>全部内容</span></div><div class="s"><b>' + (data.stats.pending || 0) + '</b><span>待审核</span></div><div class="s"><b>' + (data.stats.approved || 0) + '</b><span>已发布</span></div><div class="s"><b>' + (data.stats.rejected || 0) + '</b><span>未通过</span></div></div>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的任务</div><ul class="acns-task-list">' + tasks + '</ul>',
-        '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的投稿</div><div class="acns-my-posts">' + posts + '</div>',
-        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布作品动态</button>' +
+        '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的发布</div><div class="acns-my-posts">' + posts + '</div>',
+        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布内容</button>' +
           (m ? '<a class="acns-btn ghost" href="' + new URL('Management/member/', ROOT).href + '" style="text-decoration:none;">查看成员档案</a>' : '') +
           '<button class="acns-btn ghost" id="acnsLogout">退出登录</button></div>'
       ].join('');
