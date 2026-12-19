@@ -400,21 +400,75 @@ function readSession(req, kind) {
   return { ...session, hash, token };
 }
 
-function requireUser(req, res, next) {
-  const session = readSession(req, 'member');
-  if (!session) return res.status(401).json({ error: '请先登录' });
-  const email = String(session.email || (session.qq ? `${session.qq}@qq.com` : '')).toLowerCase();
-  let user = email ? db.users[email] : null;
-  if (!user && session.member) {
-    const member = memberByName.get(session.member);
-    if (member) user = getOrCreateUser(member.email || `${member.qq}@qq.com`, member);
+const officialAuthCache = new Map();
+
+async function verifyOfficialToken(token) {
+  const key = sha256(token);
+  const cached = officialAuthCache.get(key);
+  if (cached && cached.expiresAt > nowMs()) return cached.user;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    const res = await fetch('https://api.stsge.cn/api/auth/me', {
+      headers: {
+        Accept: 'application/json',
+        'X-Client-Mode': 'native',
+        Authorization: 'Bearer ' + token,
+      },
+      signal: controller.signal,
+    }).finally(() => clearTimeout(timer));
+    if (!res.ok) return null;
+    const data = await res.json();
+    const info = data && data.user;
+    if (!info || !info.email) return null;
+    const user = {
+      email: String(info.email).toLowerCase(),
+      officialId: info.id || '',
+      nickname: info.nickname || '',
+      role: info.role || '',
+    };
+    officialAuthCache.set(key, { user, expiresAt: nowMs() + 5 * 60 * 1000 });
+    return user;
+  } catch (err) {
+    console.warn('[auth] 官方接口验证失败:', err.message);
+    return null;
   }
-  if (!user) return res.status(401).json({ error: '账号不存在，请重新登录' });
-  if (user.status === 'blocked') return res.status(403).json({ error: '账号已被拉黑，无法访问网站' });
-  req.session = session;
-  req.user = user;
-  req.member = user.memberName ? memberByName.get(user.memberName) || null : null;
-  next();
+}
+
+async function requireUser(req, res, next) {
+  const session = readSession(req, 'member');
+  if (session) {
+    const email = String(session.email || (session.qq ? `${session.qq}@qq.com` : '')).toLowerCase();
+    let user = email ? db.users[email] : null;
+    if (!user && session.member) {
+      const member = memberByName.get(session.member);
+      if (member) user = getOrCreateUser(member.email || `${member.qq}@qq.com`, member);
+    }
+    if (user) {
+      if (user.status === 'blocked') return res.status(403).json({ error: '账号已被拉黑，无法访问网站' });
+      req.session = session;
+      req.user = user;
+      req.member = user.memberName ? memberByName.get(user.memberName) || null : null;
+      return next();
+    }
+  }
+  // 官方 api.stsge.cn 登录态：用 /api/auth/me 验证后映射到本地成员档案
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (token) {
+    const official = await verifyOfficialToken(token);
+    if (official) {
+      const hit = resolveMemberByEmail(official.email);
+      const user = getOrCreateUser(official.email, hit ? hit.member : null);
+      if (user.status === 'blocked') return res.status(403).json({ error: '账号已被拉黑，无法访问网站' });
+      if (user.name && /^用户/.test(user.name) && official.nickname) user.name = official.nickname;
+      req.session = { email: official.email, member: user.memberName || null, token };
+      req.user = user;
+      req.member = user.memberName ? memberByName.get(user.memberName) || null : null;
+      return next();
+    }
+    return res.status(401).json({ error: '登录已过期，请重新登录' });
+  }
+  return res.status(401).json({ error: '请先登录' });
 }
 
 function requireAdmin(req, res, next) {

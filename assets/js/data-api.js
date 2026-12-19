@@ -6,7 +6,7 @@
  */
 (function () {
   'use strict';
-  var base = (window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '';
+  var base = (window.ACNS_CONFIG && (window.ACNS_CONFIG.DATA_BASE !== undefined ? window.ACNS_CONFIG.DATA_BASE : window.ACNS_CONFIG.API_BASE)) || '';
   base = String(base).replace(/\/+$/, '');
   window.ACNS_DATA = {
     apiBase: base,
@@ -70,7 +70,16 @@
     var api = isApi(input);
     var method = methodOf(init);
     var retryable = api && (method === 'GET' || method === 'HEAD');
-    return nativeFetch(input, Object.assign({}, init || {}, { signal: controller.signal }))
+    var opts = Object.assign({}, init || {});
+    if (api) {
+      try {
+        var headers = new Headers(opts.headers || {});
+        if (!headers.has('X-Client-Mode')) headers.set('X-Client-Mode', 'native');
+        opts.headers = headers;
+      } catch (e) { /* ignore */ }
+    }
+    opts.signal = controller.signal;
+    return nativeFetch(input, opts)
       .then(function (res) {
         clearTimeout(timer);
         if (api && busyStatus(res.status)) {

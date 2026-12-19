@@ -7,28 +7,29 @@
 
   var script = document.currentScript;
   var ROOT = script ? new URL('../../', script.src) : new URL('/', location.href);
-  var API_BASE = (window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '';
-  var MEMORIAL = false; // 公祭日已结束，固定使用原版界面
-  if (!MEMORIAL) {
-    var themeLink = document.querySelector('link[href*="memorial.css"]');
-    if (themeLink) themeLink.href = themeLink.href.replace('memorial.css', 'account.css');
-  }
-  var TOKEN_KEY = 'acns_token';
-  var state = { token: localStorage.getItem(TOKEN_KEY) || '', me: null, modal: null, loginStep: 1, email: '', memberName: '', cooldown: 0, timer: null };
+  var OFFICIAL_BASE = (window.XC_CONFIG && window.XC_CONFIG.API_BASE) || (window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || 'https://api.stsge.cn';
+  var DATA_BASE = (window.ACNS_CONFIG && window.ACNS_CONFIG.DATA_BASE !== undefined) ? window.ACNS_CONFIG.DATA_BASE : '';
+  var MEMORIAL = false;
+  var TOKEN_KEY = 'xc_token';
+  var state = {
+    token: localStorage.getItem('xc_token') || localStorage.getItem('acns_token') || '',
+    me: null, modal: null, loginStep: 1, email: '', memberName: '', cooldown: 0, timer: null
+  };
 
-  function api(path, options) {
+  function request(base, path, options) {
     options = options || {};
-    var headers = Object.assign({ 'Accept': 'application/json' }, options.headers || {});
+    var headers = Object.assign({ 'Accept': 'application/json', 'X-Client-Mode': 'native' }, options.headers || {});
     if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
     if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
-    var url = (API_BASE || '') + path;
+    var url = (base || '') + path;
     return fetch(url, Object.assign({ credentials: 'same-origin' }, options, { headers: headers })).then(function (res) {
       return res.text().then(function (text) {
         var data = {};
         try { data = text ? JSON.parse(text) : {}; } catch (e) { data = { error: text || '服务返回异常' }; }
         if (!res.ok) {
           var busy = res.status === 429 || res.status >= 500;
-          var err = new Error(busy ? '服务器繁忙，请稍后重试' : (data.error || ('请求失败（' + res.status + '）')));
+          var msg = data && data.error && data.error.message ? data.error.message : data.error;
+          var err = new Error(busy ? '服务器繁忙，请稍后重试' : (msg || ('请求失败（' + res.status + '）')));
           err.status = res.status;
           err.busy = busy;
           err.data = data;
@@ -38,6 +39,9 @@
       });
     });
   }
+
+  function api(path, options) { return request(DATA_BASE, path, options); }
+  function officialApi(path, options) { return request(OFFICIAL_BASE, path, options); }
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (c) {
@@ -269,7 +273,7 @@
     btn.disabled = true;
     btn.textContent = '发送中…';
     setMsg('acnsLoginMsg1', '');
-    api('/api/auth/send-code', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function (data) {
+    officialApi('/api/auth/email/send', { method: 'POST', body: JSON.stringify({ email: email }) }).then(function (data) {
       state.email = email;
       state.memberName = data.memberName || '';
       document.getElementById('acnsLoginStep1').style.display = 'none';
@@ -312,10 +316,12 @@
     btn.disabled = true;
     btn.textContent = '验证中…';
     setMsg('acnsLoginMsg2', '');
-    api('/api/auth/verify', { method: 'POST', body: JSON.stringify({ email: state.email, code: code }) }).then(function (data) {
-      state.token = data.token;
-      localStorage.setItem(TOKEN_KEY, data.token);
-      state.me = { user: data.user, member: data.member };
+    officialApi('/api/auth/email/login', { method: 'POST', body: JSON.stringify({ email: state.email, code: code }) }).then(function (data) {
+      var token = data.sessionToken || data.token;
+      if (!token) throw new Error('登录返回缺少令牌');
+      state.token = token;
+      localStorage.setItem('xc_token', token);
+      localStorage.setItem('acns_token', token);
       return loadMe();
     }).then(function () {
       closeModal();
@@ -376,7 +382,8 @@
       if (err.status === 401 || err.status === 403) {
         state.token = '';
         state.me = null;
-        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem('xc_token');
+        localStorage.removeItem('acns_token');
         renderNavState();
         if (err.status === 403) blockScreen(err.message);
       }
@@ -433,14 +440,15 @@
   }
 
   function logout() {
-    api('/api/auth/logout', { method: 'POST' }).catch(function () {}).finally(function () {
-      state.token = '';
-      state.me = null;
-      localStorage.removeItem(TOKEN_KEY);
-      closeModal();
-      renderNavState();
-      toast('已退出登录', true);
-    });
+    officialApi('/api/auth/logout', { method: 'POST' }).catch(function () {});
+    api('/api/auth/logout', { method: 'POST' }).catch(function () {});
+    state.token = '';
+    state.me = null;
+    localStorage.removeItem('xc_token');
+    localStorage.removeItem('acns_token');
+    closeModal();
+    renderNavState();
+    toast('已退出登录', true);
   }
 
   /* ------------------------------------------------------------------ */

@@ -221,7 +221,7 @@
   <script>
     (function () {
       'use strict';
-      var API = (window.ACNS_CONFIG && window.ACNS_CONFIG.API_BASE) || '';
+      var API = (window.ACNS_CONFIG && (window.ACNS_CONFIG.DATA_BASE !== undefined ? window.ACNS_CONFIG.DATA_BASE : window.ACNS_CONFIG.API_BASE)) || '';
       var TOKEN_KEY = 'acns_review_token';
       var token = sessionStorage.getItem(TOKEN_KEY) || '';
       var tab = 'posts';
