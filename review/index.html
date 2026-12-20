@@ -201,6 +201,17 @@
         <div class="hint" id="wlMsg" style="margin-top:8px;"></div>
       </div>
       <div class="list" id="whitelistList"></div>
+      <div class="card" style="margin-top:16px;">
+        <div class="title" style="font-size:16px;margin-bottom:6px;">审核邮件通知</div>
+        <div class="hint" style="margin-bottom:10px;">新内容、新留言进入待审核时，自动通知开启邮件通知的白名单成员；管理员处理后，系统会再次通知其他管理员和投稿人，避免重复审核或打开后为空。</div>
+        <button class="btn" id="mailTestBtn" type="button">发送测试邮件到我的邮箱</button>
+        <div class="hint" id="mailTestMsg" style="margin-top:8px;"></div>
+        <div class="hint" id="mailModeHint" style="margin-top:8px;"></div>
+      </div>
+      <div class="card" style="margin-top:14px;">
+        <div class="title" style="font-size:16px;margin-bottom:8px;">最近通知邮件</div>
+        <div id="mailQueueList"><div class="empty">加载中…</div></div>
+      </div>
     </div>
 
     <div id="tab-messages" class="hidden">
@@ -474,14 +485,41 @@
         api('/api/review/whitelist').then(function (d) {
           var wrap = $('whitelistList');
           wrap.innerHTML = d.whitelist.length ? d.whitelist.map(function (w) {
-            return '<div class="card"><div class="head"><div><div class="title" style="font-size:16px;">' + esc(w.name || w.email) + '</div><div class="meta">' + esc(w.email) + ' · ' + esc(w.role || '管理员') + (w.memberName ? ' · 关联 ' + esc(w.memberName) : '') + '</div></div><button class="btn sm danger" data-del="' + esc(w.email) + '">移除</button></div></div>';
+            var on = w.notify !== false;
+            return '<div class="card"><div class="head"><div><div class="title" style="font-size:16px;">' + esc(w.name || w.email) + '</div><div class="meta">' + esc(w.email) + ' · ' + esc(w.role || '管理员') + (w.memberName ? ' · 关联 ' + esc(w.memberName) : '') + ' · 邮件通知' + (on ? '开启' : '关闭') + '</div></div><div class="actions"><button class="btn sm ' + (on ? 'ok' : '') + '" data-notify="' + esc(w.email) + '" data-notify-on="' + (on ? '0' : '1') + '">' + (on ? '关闭通知' : '开启通知') + '</button><button class="btn sm danger" data-del="' + esc(w.email) + '">移除</button></div></div></div>';
           }).join('') : '<div class="empty">白名单为空。</div>';
           wrap.querySelectorAll('[data-del]').forEach(function (b) {
             b.addEventListener('click', function () { api('/api/review/whitelist/' + encodeURIComponent(b.dataset.del), { method: 'DELETE' }).then(function () { toast('已移除'); loadWhitelist(); }).catch(handleErr); });
           });
+          wrap.querySelectorAll('[data-notify]').forEach(function (b) {
+            b.addEventListener('click', function () {
+              api('/api/review/whitelist/' + encodeURIComponent(b.dataset.notify) + '/notify', { method: 'POST', body: JSON.stringify({ notify: b.dataset.notifyOn === '1' }) })
+                .then(function (d) { toast(d.notify ? '已开启邮件通知' : '已关闭邮件通知'); loadWhitelist(); }).catch(handleErr);
+            });
+          });
         }).catch(handleErr);
         fillMemberSelects();
+        loadMailStatus();
       }
+      function loadMailStatus() {
+        api('/api/review/mail').then(function (d) {
+          $('mailModeHint').textContent = '当前邮件发送模式：' + (d.mode === 'smtp' ? 'SMTP 邮件' : d.mode === 'memory' ? '测试模式（仅记录）' : '未配置') + ' · 待发送 ' + d.counts.pending + ' · 已发送 ' + d.counts.sent + ' · 失败 ' + d.counts.failed;
+          var wrap = $('mailQueueList');
+          if (!d.mail.length) { wrap.innerHTML = '<div class="empty">暂无通知记录。</div>'; return; }
+          var statusLabel = { pending: '待发送', sent: '已发送', failed: '发送失败' };
+          wrap.innerHTML = d.mail.map(function (j) {
+            return '<div style="padding:9px 0;border-top:1px solid #242426;font-size:12px;"><div>' + esc(j.subject || '') + '</div><div class="hint">' + esc(j.to) + ' · ' + (statusLabel[j.status] || j.status) + (j.attempts ? ' · 尝试 ' + j.attempts + ' 次' : '') + ' · ' + fmt(j.createdAt || j.sentAt) + (j.lastError ? ' · ' + esc(j.lastError) : '') + '</div></div>';
+          }).join('');
+        }).catch(function () { $('mailQueueList').innerHTML = '<div class="empty">通知记录加载失败。</div>'; });
+      }
+      $('mailTestBtn').addEventListener('click', function () {
+        var btn = this; btn.disabled = true; $('mailTestMsg').textContent = '正在加入测试邮件…';
+        api('/api/review/mail/test', { method: 'POST' }).then(function (d) {
+          $('mailTestMsg').textContent = d.message || '测试邮件已加入发送队列';
+          loadMailStatus();
+        }).catch(function (err) { $('mailTestMsg').textContent = err.message || '发送失败'; })
+          .finally(function () { btn.disabled = false; });
+      });
       $('wlAdd').addEventListener('click', function () {
         var email = $('wlEmail').value.trim().toLowerCase();
         var memberName = $('wlMember').value;

@@ -53,6 +53,10 @@ const defaultDb = () => ({
   memberOverrides: {},
   nextPostId: 1,
   nextMessageId: 1,
+  notifications: [],
+  mailQueue: [],
+  nextNotificationId: 1,
+  nextMailId: 1,
 });
 
 let db = loadJson(DB_FILE, defaultDb());
@@ -79,6 +83,10 @@ if (!db.codes) db.codes = {};
 if (!db.reviewCodes) db.reviewCodes = {};
 if (!Number.isInteger(db.nextPostId)) db.nextPostId = 1;
 if (!Number.isInteger(db.nextMessageId)) db.nextMessageId = 1;
+if (!Array.isArray(db.notifications)) db.notifications = [];
+if (!Array.isArray(db.mailQueue)) db.mailQueue = [];
+if (!Number.isInteger(db.nextNotificationId)) db.nextNotificationId = 1;
+if (!Number.isInteger(db.nextMailId)) db.nextMailId = 1;
 
 function saveDb() {
   const tmp = DB_FILE + '.tmp';
@@ -388,6 +396,13 @@ function publicUser(user) {
     status: user.status,
     createdAt: user.createdAt,
     lastLogin: user.lastLogin || 0,
+    profile: {
+      name: (user.profile && user.profile.name) || user.name || '',
+      bio: (user.profile && user.profile.bio) || '',
+      tagline: (user.profile && user.profile.tagline) || '',
+      avatar: (user.profile && user.profile.avatar) || '',
+    },
+    hasProfile: Boolean(user.profile && user.profile.updatedAt),
   };
 }
 
@@ -571,6 +586,229 @@ async function sendCodeMail(email, code) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 审核通知邮件                                                        */
+/* ------------------------------------------------------------------ */
+
+let mailWorker = null;
+
+function mailEsc(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function siteBaseUrl() {
+  return String(config.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/').replace(/\/review\/?$/i, '');
+}
+
+function mailLayout(title, bodyHtml, linkUrl, linkText) {
+  return `<div style="background:#f4f0e8;padding:28px;font-family:-apple-system,'Microsoft YaHei',sans-serif;color:#2b2620;">
+  <div style="max-width:560px;margin:0 auto;background:#fffdf8;border:1px solid #e6d8bc;border-radius:12px;padding:28px;">
+    <div style="font-size:12px;letter-spacing:3px;color:#9a1b2d;">极光创工作室 · 内容审核</div>
+    <h2 style="font-weight:700;font-size:22px;margin:16px 0 14px;color:#3a1717;">${mailEsc(title)}</h2>
+    <div style="font-size:14px;line-height:1.9;color:#5f4d45;">${bodyHtml}</div>
+    ${linkUrl ? `<div style="margin-top:22px;"><a href="${mailEsc(linkUrl)}" style="display:inline-block;background:#9a1b2d;color:#fff8e8;text-decoration:none;padding:10px 22px;border-radius:999px;font-weight:700;">${mailEsc(linkText || '前往审核后台')}</a></div>` : ''}
+    <p style="margin-top:22px;font-size:12px;color:#a69688;">本邮件由极光创工作室官网审核系统自动发送，请勿直接回复。</p>
+  </div>
+</div>`;
+}
+
+async function sendMailJob(job) {
+  if (config.MAIL_MODE === 'memory' || config.IS_TEST) {
+    console.log(`[mail:notify:memory] ${job.to} -> ${job.subject}`);
+    return { mode: 'memory' };
+  }
+  if (!transporter) throw new Error('邮件服务未配置，请联系管理员');
+  await transporter.sendMail({
+    from: config.SMTP.from,
+    to: job.to,
+    subject: job.subject,
+    text: job.text,
+    html: job.html,
+  });
+  return { mode: 'smtp' };
+}
+
+async function processMailQueue() {
+  if (mailWorker) return mailWorker;
+  const worker = (async () => {
+    try {
+      const now = nowMs();
+      const jobs = db.mailQueue
+        .filter((j) => j.status === 'pending' && (j.nextAttempt || 0) <= now)
+        .slice(0, 12);
+      for (const job of jobs) {
+        job.attempts = (job.attempts || 0) + 1;
+        try {
+          await sendMailJob(job);
+          job.status = 'sent';
+          job.sentAt = nowMs();
+          delete job.lastError;
+        } catch (err) {
+          job.lastError = String(err && err.message ? err.message : err).slice(0, 300);
+          job.nextAttempt = nowMs() + Math.min(30 * 60 * 1000, (2 ** job.attempts) * 60 * 1000);
+          if (job.attempts >= 5) job.status = 'failed';
+        }
+        saveDb();
+      }
+      // 清理较早的已发送/失败记录，避免数据文件无限增长
+      if (db.mailQueue.length > 400) {
+        const keep = db.mailQueue.filter((j) => j.status === 'pending');
+        const recent = db.mailQueue.filter((j) => j.status !== 'pending').slice(-200);
+        db.mailQueue = keep.concat(recent).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+        saveDb();
+      }
+    } finally { /* 由外层 finally 清理，避免空队列时同步完成又被赋值为永久 Promise */ }
+  })();
+  mailWorker = worker;
+  worker.then(
+    () => { if (mailWorker === worker) mailWorker = null; },
+    () => { if (mailWorker === worker) mailWorker = null; }
+  );
+  return worker;
+}
+
+function enqueueMail({ to, subject, text, html, type, postId, adminEmail }) {
+  const email = String(to || '').trim().toLowerCase();
+  if (!email) return null;
+  const job = {
+    id: db.nextMailId++,
+    to: email,
+    subject: String(subject || '').slice(0, 160),
+    text: String(text || '').slice(0, 8000),
+    html: String(html || '').slice(0, 16000),
+    type: type || 'review',
+    postId: postId || null,
+    adminEmail: adminEmail || '',
+    status: 'pending',
+    attempts: 0,
+    createdAt: nowMs(),
+    nextAttempt: nowMs(),
+  };
+  db.mailQueue.push(job);
+  saveDb();
+  processMailQueue().catch((err) => console.warn('[mail] 队列处理失败:', err.message));
+  return job;
+}
+
+function adminRecipients(excludeEmail) {
+  const exclude = String(excludeEmail || '').toLowerCase();
+  return Object.values(db.whitelist || {}).filter((w) =>
+    w && w.active && w.email && w.email.toLowerCase() !== exclude && w.notify !== false
+  );
+}
+
+function addUserNotification(email, { type, title, body, postId }) {
+  const key = String(email || '').trim().toLowerCase();
+  if (!key) return null;
+  const item = {
+    id: db.nextNotificationId++,
+    userEmail: key,
+    type: type || 'review',
+    title: String(title || '').slice(0, 160),
+    body: String(body || '').slice(0, 1000),
+    postId: postId || null,
+    readAt: null,
+    createdAt: nowMs(),
+  };
+  db.notifications.push(item);
+  if (db.notifications.length > 1000) db.notifications.splice(0, db.notifications.length - 1000);
+  saveDb();
+  return item;
+}
+
+const POST_KIND_LABEL = { dynamic: '动态', work: '作品', map: '地图' };
+const REVIEW_ACTION_LABEL = { approve: '已通过', reject: '已驳回', remove: '已下架', restore: '已恢复上架', withdraw: '作者已撤回' };
+
+function notifyAdminsNewPost(post, opts) {
+  opts = opts || {};
+  const recipients = adminRecipients();
+  if (!recipients.length) return;
+  const kindLabel = POST_KIND_LABEL[post.kind] || post.kind;
+  const subject = `【极光创工作室】${opts.updated ? '待审核内容已更新' : '新内容待审核'} #${post.id}：${post.title}`;
+  const preview = String(post.content || '').slice(0, 160);
+  const adminUrl = String(config.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/');
+  const text = `极光创工作室审核通知\n\n内容 #${post.id}：${post.title}\n类型：${kindLabel} / ${post.category || ''}\n作者：${post.author || ''}\n当前状态：待审核\n${preview ? '\n内容摘要：' + preview + '\n' : ''}\n请前往审核后台处理：${adminUrl}\n\n该内容已被锁定在待审核队列，审核后系统会再次通过邮件同步状态。`;
+  const html = mailLayout(opts.updated ? '待审核内容已更新' : '有新的内容等待审核', `
+    <p><strong>#${post.id} ${mailEsc(post.title)}</strong></p>
+    <p>类型：${mailEsc(kindLabel)} · ${mailEsc(post.category || '')}<br>作者：${mailEsc(post.author || '')}</p>
+    ${preview ? `<p style="background:#fbf4e8;padding:12px;border-radius:8px;">${mailEsc(preview)}</p>` : ''}
+    <p>请前往审核后台查看并处理。处理完成后，系统会把审核状态发送给投稿人和其他管理员。</p>`, adminUrl, '打开审核后台');
+  for (const w of recipients) {
+    enqueueMail({ to: w.email, subject, text, html, type: 'new-post', postId: post.id });
+  }
+}
+
+function notifyReviewStatusChange(post, action, admin, note) {
+  const label = REVIEW_ACTION_LABEL[action] || '审核状态更新';
+  const adminName = (admin && admin.name) || '管理员';
+  const adminEmail = (admin && admin.email) || '';
+  const adminUrl = String(config.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/');
+  const creatorUrl = siteBaseUrl() + '/creator/';
+  const noteText = note ? `\n审核备注：${note}` : '';
+
+  // 发给其他白名单管理员，避免他们再点进已经处理完的待审核列表
+  const otherAdmins = adminRecipients(adminEmail);
+  if (otherAdmins.length) {
+    const subject = `【极光创工作室】审核状态更新 #${post.id}：${post.title} ${label}`;
+    const text = `极光创工作室审核状态同步\n\n内容 #${post.id}：${post.title}\n处理人：${adminName}\n处理结果：${label}${noteText}\n\n该内容已经由 ${adminName} 处理，请无需重复审核。\n审核后台：${adminUrl}`;
+    const html = mailLayout('审核状态已更新', `
+      <p><strong>#${post.id} ${mailEsc(post.title)}</strong></p>
+      <p>处理人：${mailEsc(adminName)}<br>处理结果：<strong>${mailEsc(label)}</strong>${note ? `<br>审核备注：${mailEsc(note)}` : ''}</p>
+      <p style="background:#fbf4e8;padding:12px;border-radius:8px;">该内容已经由 ${mailEsc(adminName)} 处理，您无需重复审核。此邮件用于同步审核队列，避免出现打开后为空的误会。</p>`, adminUrl, '查看审核后台');
+    for (const w of otherAdmins) {
+      enqueueMail({ to: w.email, subject, text, html, type: 'review-status-admin', postId: post.id, adminEmail });
+    }
+  }
+
+  // 发给投稿人，告知审核状态和备注
+  if (post.authorEmail) {
+    const subject = `【极光创工作室】审核结果：${post.title}（${label}）`;
+    const text = `极光创工作室审核结果\n\n你的内容《${post.title}》审核结果：${label}${noteText}\n\n查看创作中心：${creatorUrl}`;
+    const html = mailLayout('你的内容审核结果', `
+      <p>你的内容<strong>《${mailEsc(post.title)}》</strong>已由管理员处理。</p>
+      <p>审核结果：<strong>${mailEsc(label)}</strong>${note ? `<br>审核备注：${mailEsc(note)}` : ''}</p>
+      <p>你可以前往创作中心查看审核状态、修改内容或重新提交。</p>`, creatorUrl, '进入创作中心');
+    enqueueMail({ to: post.authorEmail, subject, text, html, type: 'review-status-user', postId: post.id });
+    addUserNotification(post.authorEmail, {
+      type: 'review-status',
+      title: `《${post.title}》${label}`,
+      body: `${adminName} 处理了你的内容。${note ? '审核备注：' + note : ''}`,
+      postId: post.id,
+    });
+  }
+}
+
+function notifyAdminsNewMessage(msg) {
+  const recipients = adminRecipients();
+  if (!recipients.length) return;
+  const adminUrl = String(config.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/');
+  const subject = `【极光创工作室】新留言待审核：${msg.name || '匿名'}`;
+  const text = `极光创工作室留言审核通知\n\n留言 #${msg.id}：${msg.name || '匿名'}\n内容：${msg.content}\n\n请前往审核后台处理：${adminUrl}`;
+  const html = mailLayout('有新的留言等待审核', `
+    <p><strong>#${msg.id} ${mailEsc(msg.name || '匿名')}</strong></p>
+    <p style="background:#fbf4e8;padding:12px;border-radius:8px;">${mailEsc(msg.content)}</p>
+    <p>请前往审核后台的“留言管理”处理。</p>`, adminUrl, '打开审核后台');
+  for (const w of recipients) enqueueMail({ to: w.email, subject, text, html, type: 'new-message' });
+}
+
+function notifyMessageStatusChange(msg, action, admin) {
+  const recipients = adminRecipients((admin && admin.email) || '');
+  if (!recipients.length) return;
+  const label = action === 'approve' ? '已通过' : '已驳回';
+  const adminUrl = String(config.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/');
+  const subject = `【极光创工作室】留言审核状态：#${msg.id} ${label}`;
+  const text = `留言 #${msg.id}（${msg.name || '匿名'}）已由 ${admin.name || '管理员'} 处理：${label}。\n内容：${msg.content}\n审核后台：${adminUrl}`;
+  const html = mailLayout('留言审核状态已更新', `<p>留言 #${msg.id}（${mailEsc(msg.name || '匿名')}）已由 ${mailEsc(admin.name || '管理员')} 处理：<strong>${label}</strong>。</p>`, adminUrl, '查看审核后台');
+  for (const w of recipients) enqueueMail({ to: w.email, subject, text, html, type: 'message-status', adminEmail: admin.email });
+}
+
+setInterval(() => {
+  processMailQueue().catch((err) => console.warn('[mail] 定时处理失败:', err.message));
+}, 30 * 1000);
+processMailQueue().catch((err) => console.warn('[mail] 启动处理失败:', err.message));
+
+/* ------------------------------------------------------------------ */
 /* 中间件                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -591,8 +829,8 @@ app.use((req, res, next) => {
     res.set('Access-Control-Allow-Origin', origin);
     res.set('Vary', 'Origin');
     res.set('Access-Control-Allow-Credentials', 'true');
-    res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-    res.set('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-Client-Mode');
+    res.set('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
     res.set('Access-Control-Max-Age', '86400');
   }
   if (req.method === 'OPTIONS') return res.sendStatus(allowed ? 204 : 403);
@@ -783,6 +1021,11 @@ app.get('/api/me', requireUser, (req, res) => {
   const pending = myPosts.filter((p) => p.status === 'pending').length;
   const approved = myPosts.filter((p) => p.status === 'approved').length;
   const rejected = myPosts.filter((p) => p.status === 'rejected').length;
+  const removed = myPosts.filter((p) => p.status === 'removed').length;
+  const withdrawn = myPosts.filter((p) => p.status === 'withdrawn').length;
+  const myNotifications = db.notifications
+    .filter((n) => String(n.userEmail || '').toLowerCase() === String(user.email || '').toLowerCase())
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   const tasks = member
     ? [
         { key: 'bind', label: '绑定成员档案', done: true, note: `已通过 QQ ${member.qq ? maskQQ(member.qq) : user.qqMasked} 锁定` },
@@ -793,13 +1036,68 @@ app.get('/api/me', requireUser, (req, res) => {
         { key: 'bind', label: '绑定成员档案', done: false, note: '当前为普通用户，管理员可在后台转为成员' },
         { key: 'publish', label: '发布内容', done: approved > 0, note: approved > 0 ? `已发布 ${approved} 条` : '登录后可投稿，审核通过后展示' },
       ];
+  const publicMe = publicUser(user);
+  publicMe.profile.avatar = absoluteUploads(req, publicMe.profile.avatar);
   res.json({
-    user: publicUser(user),
+    user: publicMe,
     member: member ? publicMember(member) : null,
     tasks,
-    stats: { total: myPosts.length, pending, approved, rejected },
-    posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, false, req)),
+    stats: { total: myPosts.length, pending, approved, rejected, removed, withdrawn },
+    unread: myNotifications.filter((n) => !n.readAt).length,
+    notifications: myNotifications.slice(0, 30),
+    posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, true, req)),
   });
+});
+
+/* ------------------------------------------------------------------ */
+/* 个人资料                                                            */
+/* ------------------------------------------------------------------ */
+
+app.post('/api/me/profile', requireUser, (req, res) => {
+  const name = String(req.body?.name || '').trim();
+  const bio = String(req.body?.bio || '').trim();
+  const tagline = String(req.body?.tagline || '').trim();
+  const avatarInput = String(req.body?.avatar || '').trim();
+  if (name.length < 1 || name.length > 30) return safeJson(res, 400, { error: '昵称需为 1-30 个字' });
+  if (bio.length > 200) return safeJson(res, 400, { error: '个人简介不能超过 200 个字' });
+  if (tagline.length > 60) return safeJson(res, 400, { error: '个性签名不能超过 60 个字' });
+  let avatar = '';
+  if (avatarInput) {
+    if (/^https?:\/\//i.test(avatarInput)) {
+      avatar = avatarInput.slice(0, 1000);
+    } else if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(avatarInput)) {
+      try { avatar = saveCover(avatarInput); } catch (err) { return safeJson(res, 400, { error: err.message.replace(/封面/g, '头像') }); }
+    } else if (avatarInput.startsWith('/uploads/')) {
+      avatar = avatarInput.slice(0, 300);
+    } else {
+      return safeJson(res, 400, { error: '头像仅支持图片链接或本地上传' });
+    }
+  }
+  req.user.profile = {
+    name,
+    bio,
+    tagline,
+    avatar,
+    updatedAt: nowMs(),
+  };
+  req.user.name = name;
+  saveDb();
+  const publicMe = publicUser(req.user);
+  publicMe.profile.avatar = absoluteUploads(req, publicMe.profile.avatar);
+  res.json({ ok: true, user: publicMe, message: '个人资料已保存' });
+});
+
+app.post('/api/me/notifications/read', requireUser, (req, res) => {
+  const email = String(req.user.email || '').toLowerCase();
+  let changed = 0;
+  for (const n of db.notifications) {
+    if (String(n.userEmail || '').toLowerCase() === email && !n.readAt) {
+      n.readAt = nowMs();
+      changed++;
+    }
+  }
+  if (changed) saveDb();
+  res.json({ ok: true, changed });
 });
 
 /* ------------------------------------------------------------------ */
@@ -810,7 +1108,8 @@ function requestOrigin(req) {
   if (!req) return '';
   const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
   const host = req.get('host') || '';
-  return host ? `${proto}://${host}` : '';
+  const prefix = String(req.headers['x-acns-prefix'] || '').replace(/\/+$/, '');
+  return host ? `${proto}://${host}${prefix}` : '';
 }
 
 function absoluteUploads(req, value) {
@@ -901,7 +1200,103 @@ app.post('/api/posts', requireUser, (req, res) => {
   };
   db.posts.push(post);
   saveDb();
+  notifyAdminsNewPost(post);
+  addUserNotification(req.user.email, {
+    type: 'submitted',
+    title: `《${post.title}》已提交审核`,
+    body: '我们会尽快处理，审核结果会通过邮件和站内通知告诉你。',
+    postId: post.id,
+  });
   res.status(201).json({ ok: true, post: publicPost(post, true, req), message: '已提交审核，审核通过后展示' });
+});
+
+function ownsPost(user, post) {
+  if (!user || !post) return false;
+  const email = String(user.email || '').toLowerCase();
+  return Boolean(
+    (email && String(post.authorEmail || '').toLowerCase() === email) ||
+    (user.memberName && post.author === user.memberName)
+  );
+}
+
+app.post('/api/posts/:id/edit', requireUser, (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const post = db.posts.find((p) => p.id === id);
+  if (!post) return safeJson(res, 404, { error: '内容不存在' });
+  if (!ownsPost(req.user, post)) return safeJson(res, 403, { error: '只能编辑自己发布的内容' });
+  if (!['pending', 'rejected', 'approved'].includes(post.status)) {
+    return safeJson(res, 400, { error: '当前状态不可编辑，可重新提交审核' });
+  }
+  const title = String(req.body?.title || '').trim();
+  const content = String(req.body?.content || '').trim();
+  const category = post.kind === 'map' ? '地图开发' : String(req.body?.category || post.category || '工作室动态').trim();
+  const link = String(req.body?.link ?? post.link ?? '').trim();
+  if (title.length < 2 || title.length > 80) return safeJson(res, 400, { error: '标题需为 2-80 个字' });
+  if (content.length < 3 || content.length > 5000) return safeJson(res, 400, { error: '正文需为 3-5000 个字' });
+  if (post.kind !== 'map' && !CATEGORIES.includes(category)) return safeJson(res, 400, { error: '分类不正确' });
+  if (link && !/^https?:\/\//i.test(link)) return safeJson(res, 400, { error: '作品链接必须以 http(s):// 开头' });
+  let cover = post.cover || '';
+  if (req.body?.cover !== undefined) {
+    try { cover = saveCover(String(req.body.cover || '')); } catch (err) { return safeJson(res, 400, { error: err.message }); }
+  }
+  post.title = title;
+  post.content = content;
+  post.category = category;
+  post.link = link;
+  post.cover = cover;
+  if (req.body?.meta && typeof req.body.meta === 'object') {
+    post.meta = {
+      ...(post.meta || {}),
+      platform: String(req.body.meta.platform || '').slice(0, 20),
+      mapType: String(req.body.meta.mapType || '').slice(0, 20),
+      mapStatus: String(req.body.meta.mapStatus || '').slice(0, 20),
+      tags: String(req.body.meta.tags || '').slice(0, 100),
+    };
+  }
+  post.status = 'pending';
+  post.reviewedAt = null;
+  post.reviewedBy = '';
+  post.reviewNote = '';
+  post.updatedAt = nowMs();
+  saveDb();
+  notifyAdminsNewPost(post, { updated: true });
+  addUserNotification(req.user.email, {
+    type: 'submitted',
+    title: `《${post.title}》已修改并重新提交审核`,
+    body: '修改已保存，等待管理员审核。',
+    postId: post.id,
+  });
+  res.json({ ok: true, post: publicPost(post, true, req), message: '修改已保存，已重新提交审核' });
+});
+
+app.post('/api/posts/:id/withdraw', requireUser, (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const post = db.posts.find((p) => p.id === id);
+  if (!post) return safeJson(res, 404, { error: '内容不存在' });
+  if (!ownsPost(req.user, post)) return safeJson(res, 403, { error: '只能撤回自己发布的内容' });
+  if (post.status !== 'pending') return safeJson(res, 400, { error: '只有待审核内容可以撤回' });
+  post.status = 'withdrawn';
+  post.reviewedAt = nowMs();
+  post.reviewedBy = '作者撤回';
+  post.reviewNote = '作者主动撤回';
+  saveDb();
+  notifyReviewStatusChange(post, 'withdraw', { name: '内容作者', email: req.user.email }, '作者主动撤回');
+  res.json({ ok: true, post: publicPost(post, true, req), message: '已撤回审核' });
+});
+
+app.post('/api/posts/:id/resubmit', requireUser, (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const post = db.posts.find((p) => p.id === id);
+  if (!post) return safeJson(res, 404, { error: '内容不存在' });
+  if (!ownsPost(req.user, post)) return safeJson(res, 403, { error: '只能操作自己发布的内容' });
+  if (!['rejected', 'withdrawn'].includes(post.status)) return safeJson(res, 400, { error: '只有未通过或已撤回的内容可以重新提交' });
+  post.status = 'pending';
+  post.reviewedAt = null;
+  post.reviewNote = '';
+  post.updatedAt = nowMs();
+  saveDb();
+  notifyAdminsNewPost(post, { updated: true });
+  res.json({ ok: true, post: publicPost(post, true, req), message: '已重新提交审核' });
 });
 
 app.get('/api/posts', (req, res) => {
@@ -958,6 +1353,7 @@ app.post('/api/memorial/messages', (req, res) => {
   const msg = { id: db.nextMessageId++, name, content, status: 'pending', createdAt: nowMs(), ip: clientIp(req) };
   db.messages.push(msg);
   saveDb();
+  notifyAdminsNewMessage(msg);
   res.status(201).json({ ok: true, message: '留言已提交，审核通过后展示' });
 });
 
@@ -1093,6 +1489,9 @@ app.post('/api/review/posts/:id', requireAdmin, (req, res) => {
     return safeJson(res, 400, { error: '操作不正确' });
   }
   saveDb();
+  if (['approve', 'reject', 'remove', 'restore'].includes(action)) {
+    notifyReviewStatusChange(post, action, req.admin, post.reviewNote);
+  }
   res.json({ ok: true, post: publicPost(post, true, req) });
 });
 
@@ -1283,9 +1682,50 @@ app.post('/api/review/whitelist', requireAdmin, (req, res) => {
   const memberName = String(req.body?.memberName || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 120) return safeJson(res, 400, { error: '请填写正确的邮箱地址' });
   if (memberName && !memberByName.has(memberName)) return safeJson(res, 404, { error: '成员不存在' });
-  db.whitelist[email] = { email, name: name || memberName || '管理员', role, memberName, active: true, createdAt: nowMs() };
+  const prev = db.whitelist[email] || {};
+  const notify = req.body?.notify !== undefined ? Boolean(req.body.notify) : (prev.notify !== undefined ? prev.notify !== false : true);
+  db.whitelist[email] = {
+    ...prev, email, name: name || prev.name || memberName || '管理员', role, memberName,
+    active: true, notify, createdAt: prev.createdAt || nowMs(),
+  };
   saveDb();
   res.json({ ok: true, whitelist: Object.values(db.whitelist) });
+});
+
+app.post('/api/review/whitelist/:email/notify', requireAdmin, (req, res) => {
+  const email = String(req.params.email || '').toLowerCase();
+  const entry = db.whitelist[email];
+  if (!entry) return safeJson(res, 404, { error: '白名单成员不存在' });
+  entry.notify = Boolean(req.body?.notify);
+  saveDb();
+  res.json({ ok: true, email, notify: entry.notify });
+});
+
+app.post('/api/review/mail/test', requireAdmin, (req, res) => {
+  const to = String(req.admin.email || '').toLowerCase();
+  if (!to) return safeJson(res, 400, { error: '当前管理员没有邮箱' });
+  const url = String(config.REVIEW_URL || 'https://jgcgzs.github.io/acns/review/');
+  const text = `这是一封来自极光创工作室官网审核系统的测试邮件。\n\n当前管理员：${req.admin.name || to}\n审核后台：${url}\n\n收到此邮件说明白名单审核通知可以正常发送。`;
+  const html = mailLayout('审核通知测试', `<p>这是一封来自极光创工作室官网审核系统的测试邮件。</p><p>当前管理员：${mailEsc(req.admin.name || to)}</p><p>收到此邮件说明白名单审核通知可以正常发送。</p>`, url, '打开审核后台');
+  const job = enqueueMail({ to, subject: '【极光创工作室】审核通知测试', text, html, type: 'mail-test' });
+  res.json({ ok: true, jobId: job ? job.id : null, message: '测试邮件已加入发送队列，请稍后查收' });
+});
+
+app.get('/api/review/mail', requireAdmin, (req, res) => {
+  const queue = db.mailQueue.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 40).map((j) => ({
+    id: j.id, to: j.to, subject: j.subject, type: j.type, postId: j.postId || null,
+    status: j.status, attempts: j.attempts || 0, lastError: j.lastError || '',
+    createdAt: j.createdAt, sentAt: j.sentAt || null,
+  }));
+  res.json({
+    mail: queue,
+    counts: {
+      pending: db.mailQueue.filter((j) => j.status === 'pending').length,
+      sent: db.mailQueue.filter((j) => j.status === 'sent').length,
+      failed: db.mailQueue.filter((j) => j.status === 'failed').length,
+    },
+    mode: config.MAIL_MODE === 'disabled' ? 'unconfigured' : config.MAIL_MODE,
+  });
 });
 
 app.delete('/api/review/whitelist/:email', requireAdmin, (req, res) => {
@@ -1334,7 +1774,9 @@ app.post('/api/review/messages/:id', requireAdmin, (req, res) => {
   if (action !== 'approve' && action !== 'reject') return safeJson(res, 400, { error: '操作不正确' });
   msg.status = action === 'approve' ? 'approved' : 'rejected';
   msg.reviewedAt = nowMs();
+  msg.reviewedBy = req.admin.name || '';
   saveDb();
+  notifyMessageStatusChange(msg, action, req.admin);
   res.json({ ok: true, message: msg });
 });
 

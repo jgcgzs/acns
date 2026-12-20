@@ -135,8 +135,9 @@
     if (state.me) {
       var member = state.me.member;
       var user = state.me.user || {};
-      var av = member ? avatarUrl(member) : (user.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + user.qq + '&spec=640' : '');
-      var name = member ? member.name : (user.name || '用户');
+      var pf = user.profile || {};
+      var av = pf.avatar || (member ? avatarUrl(member) : (user.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + user.qq + '&spec=640' : ''));
+      var name = pf.name || (member ? member.name : (user.name || '用户'));
       btn.innerHTML = (av ? '<img src="' + esc(av) + '" alt="">' : '<i class="fas fa-user"></i>') + '<span class="txt">' + esc(name) + '</span>';
       btn.title = '我的账号';
     } else {
@@ -345,6 +346,8 @@
       if (!/国家公祭日版/.test(title)) title += ' · 国家公祭日版';
     } else if (document.body && document.body.classList.contains('macau-theme')) {
       title = '热烈庆祝澳门回归祖国27周年 · 极光创工作室';
+    } else if (/\/creator\//.test(path)) {
+      title = '创作中心 · 极光创工作室';
     } else if (/\/blog\/post\//.test(path)) {
       title = title.replace(/\s*·\s*国家公祭日版/g, '');
     } else if (/\/blog\//.test(path)) {
@@ -406,8 +409,9 @@
       renderNavState();
       var m = data.member;
       var u = data.user || {};
-      var av = m ? avatarUrl(m) : (u.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + u.qq + '&spec=640' : '');
-      var displayName = m ? m.name : (u.name || '用户');
+      var pf = u.profile || {};
+      var av = pf.avatar || (m ? avatarUrl(m) : (u.qq ? 'https://q2.qlogo.cn/headimg_dl?dst_uin=' + u.qq + '&spec=640' : ''));
+      var displayName = pf.name || (m ? m.name : (u.name || '用户'));
       var roleLine = m
         ? esc(m.role || '成员') + ' · ' + esc((m.groups || []).join(' / ') || '未分组') + ' · 编号 ' + esc(m.id || '未录入')
         : '普通用户 · ' + esc(u.emailMasked || u.email || '') + ' · ' + esc(u.status === 'blocked' ? '已拉黑' : '正常');
@@ -418,18 +422,21 @@
         return '<li class="' + (t.done ? 'done' : '') + '"><span class="mark">' + (t.done ? '✓' : '○') + '</span><span>' + esc(t.label) + '<br><span style="color:#6f6b63;font-size:11px;">' + esc(t.note || '') + '</span></span></li>';
       }).join('');
       var posts = (data.posts || []).map(function (p) {
-        return '<div class="p"><span>' + esc(p.title) + '</span><span class="st ' + esc(p.status) + '">' + ({ pending: '待审核', approved: '已发布', rejected: '未通过', removed: '已下架' }[p.status] || p.status) + '</span></div>';
+        return '<div class="p"><span>' + esc(p.title) + '</span><span class="st ' + esc(p.status) + '">' + ({ pending: '待审核', approved: '已发布', rejected: '未通过', removed: '已下架', withdrawn: '已撤回' }[p.status] || p.status) + '</span></div>';
       }).join('') || '<div style="color:#6f6b63;font-size:12px;padding:12px 0;">还没有发布记录。</div>';
       body.innerHTML = [
         '<div class="acns-member-head">',
         av ? '<img src="' + esc(av) + '" alt="">' : '<div class="fallback">' + esc(displayName.charAt(0)) + '</div>',
         '<div><div class="nm">' + esc(displayName) + '</div><div class="rl">' + roleLine + '</div>',
+        (pf.tagline ? '<div style="font-size:12px;color:#8f6c5e;margin-top:4px;">' + esc(pf.tagline) + '</div>' : ''),
+        (pf.bio ? '<div style="font-size:12px;color:#7c6d61;line-height:1.8;margin-top:5px;max-width:420px;">' + esc(pf.bio) + '</div>' : ''),
         '<div class="tags">' + tags + '</div></div>',
         '</div>',
         '<div class="acns-stats"><div class="s"><b>' + (data.stats.total || 0) + '</b><span>全部内容</span></div><div class="s"><b>' + (data.stats.pending || 0) + '</b><span>待审核</span></div><div class="s"><b>' + (data.stats.approved || 0) + '</b><span>已发布</span></div><div class="s"><b>' + (data.stats.rejected || 0) + '</b><span>未通过</span></div></div>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的任务</div><ul class="acns-task-list">' + tasks + '</ul>',
         '<div style="font-size:11px;letter-spacing:.18em;color:#8f8b82;margin:0 0 8px;">我的发布</div><div class="acns-my-posts">' + posts + '</div>',
-        '<div class="acns-actions"><button class="acns-btn" id="acnsAccountPublish">发布内容</button>' +
+        '<div class="acns-actions"><a class="acns-btn" href="' + new URL('creator/', ROOT).href + '" style="text-decoration:none;">进入创作中心</a>' +
+          '<button class="acns-btn ghost" id="acnsAccountPublish">发布内容</button>' +
           (m ? '<a class="acns-btn ghost" href="' + new URL('Management/member/', ROOT).href + '" style="text-decoration:none;">查看成员档案</a>' : '') +
           '<button class="acns-btn ghost" id="acnsLogout">退出登录</button></div>'
       ].join('');
@@ -495,7 +502,10 @@
     api('/api/posts', { method: 'POST', body: JSON.stringify(payload) }).then(function (data) {
       closeModal();
       toast(data.message || '已提交审核', true);
-      if (state.me) openAccount();
+      if (state.me) {
+        if (/\/creator\//.test(location.pathname)) window.dispatchEvent(new CustomEvent('acns:me-changed'));
+        else openAccount();
+      }
     }).catch(function (err) {
       setMsg('acnsPostMsg', err.message || '提交失败');
     }).finally(function () {

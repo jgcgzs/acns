@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>创作中心 · 极光创工作室</title>
+<link rel="shortcut icon" href="https://user-assets.sxlcdn.com/images/1291382/FuDaZWAs3_92-0wUCjGg2zRMiHe5.png?imageMogr2/strip/auto-orient/thumbnail/64x64>/quality/90!/format/png" type="image/x-icon">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<link rel="stylesheet" href="../assets/css/components.css">
+<link rel="stylesheet" href="../assets/css/account.css">
+<style>
+  :root { --c-red:#9a1b2d; --c-red-deep:#6e0e1b; --c-gold:#d8b66a; --c-cream:#fffaf2; --c-line:#ecdcc1; --c-ink:#35201e; --c-muted:#7e6b61; --blue-primary:#9a1b2d; --blue-bg-light:#fff0e1; --border-light:#ecdcc1; --radius-sm:8px; --apple-curve:cubic-bezier(.22,1,.36,1); }
+  * { box-sizing: border-box; }
+  body { margin:0; padding-top:68px; background:#fbf6ee; color:var(--c-ink); font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif; line-height:1.7; }
+  a { color:inherit; text-decoration:none; }
+  button { font-family:inherit; }
+  .navbar { position:fixed; top:0; left:0; right:0; z-index:100; height:68px; background:#fffdf8; display:flex; align-items:center; border-bottom:1px solid var(--c-line); box-shadow:0 4px 18px rgba(100,40,25,.05); }
+  .navbar .container { display:flex; align-items:center; justify-content:space-between; width:100%; max-width:1120px; margin:0 auto; padding:0 22px; }
+  .navbar-brand { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+  .navbar-brand .logo { height:36px; width:auto; }
+  .navbar-brand .brand-text { font-size:20px; font-weight:700; color:#521c20; letter-spacing:.02em; white-space:nowrap; }
+  .nav-links { display:flex; align-items:center; gap:2px; list-style:none; margin:0; padding:0; }
+  .nav-links li a { display:block; padding:8px 14px; font-size:14px; font-weight:500; color:#49302b; border-radius:8px; white-space:nowrap; }
+  .nav-links li a:hover { background:#fff0e1; color:#9a1b2d; }
+  .nav-links li a.active { color:#9a1b2d; font-weight:700; }
+  .menu-toggle { display:none; border:0; background:none; font-size:22px; color:#5d3630; cursor:pointer; padding:4px 8px; }
+  .ct-wrap { max-width:1120px; margin:0 auto; padding:30px 22px 64px; }
+  .ct-loading { padding:70px 0; text-align:center; color:var(--c-muted); }
+  .ct-hero { position:relative; overflow:hidden; border-radius:20px; padding:28px 30px; color:#fff4df; background:radial-gradient(circle at 85% 20%,rgba(255,221,142,.25),transparent 33%),linear-gradient(125deg,#68101c 0%,#991b2d 55%,#74101f 100%); border:1px solid rgba(218,178,98,.55); box-shadow:0 14px 38px rgba(94,17,28,.18); }
+  .ct-hero::after { content:"✦"; position:absolute; right:20px; bottom:-38px; font-size:180px; line-height:1; color:rgba(255,226,166,.1); pointer-events:none; }
+  .ct-hero-main { position:relative; z-index:1; display:flex; gap:22px; align-items:center; flex-wrap:wrap; }
+  .ct-avatar { width:88px; height:88px; border-radius:50%; border:3px solid #edd28f; background:rgba(255,255,255,.14); object-fit:cover; display:flex; align-items:center; justify-content:center; font-size:34px; font-weight:700; color:#ffe9b6; flex:0 0 auto; overflow:hidden; }
+  .ct-avatar img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ct-hero-info { flex:1; min-width:220px; }
+  .ct-hero-info h1 { margin:0 0 4px; font-size:30px; line-height:1.3; letter-spacing:.03em; font-weight:800; }
+  .ct-hero-info .ct-role { font-size:12px; color:#efd89e; letter-spacing:.14em; }
+  .ct-hero-info .ct-bio { margin:9px 0 0; font-size:13px; line-height:1.8; color:rgba(255,244,222,.79); max-width:660px; white-space:pre-wrap; }
+  .ct-hero-sign { margin-top:5px; font-size:12px; color:#e9cd8e; }
+  .ct-hero-actions { display:flex; flex-wrap:wrap; gap:9px; margin-top:15px; }
+  .ct-pill { display:inline-flex; align-items:center; gap:6px; padding:8px 17px; border-radius:999px; border:1px solid rgba(255,227,164,.55); background:transparent; color:#ffebbd; font-size:12px; font-weight:700; cursor:pointer; transition:.2s; }
+  .ct-pill:hover { background:rgba(255,236,190,.12); transform:translateY(-1px); }
+  .ct-pill.gold { background:linear-gradient(135deg,#ffe8ad,#e5bb60); color:#54131c; border-color:transparent; }
+  .ct-stats { position:relative; z-index:1; display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:24px; }
+  .ct-stat { padding:12px 10px; border-radius:12px; text-align:center; background:rgba(52,5,13,.23); border:1px solid rgba(242,208,133,.25); }
+  .ct-stat b { display:block; font-size:23px; line-height:1.2; color:#f3d18e; font-family:Georgia,"Times New Roman",serif; }
+  .ct-stat span { font-size:11px; letter-spacing:.08em; color:rgba(255,244,218,.68); }
+  .ct-tabs { display:flex; gap:6px; flex-wrap:wrap; margin:24px 0 18px; border-bottom:1px solid var(--c-line); padding-bottom:0; }
+  .ct-tabs button { border:0; background:transparent; padding:10px 18px; margin-bottom:-1px; font-size:14px; font-weight:700; color:var(--c-muted); border-bottom:2px solid transparent; cursor:pointer; }
+  .ct-tabs button.on { color:var(--c-red); border-bottom-color:var(--c-red); }
+  .ct-tabs button .num { display:inline-block; min-width:18px; padding:0 6px; margin-left:5px; border-radius:999px; background:#f0dfc0; color:#7b2731; font-size:11px; text-align:center; }
+  .ct-panel { display:none; }
+  .ct-panel.on { display:block; }
+  .ct-card { background:#fffdf8; border:1px solid var(--c-line); border-radius:16px; padding:20px 22px; box-shadow:0 5px 22px rgba(88,49,24,.04); margin-bottom:14px; }
+  .ct-card h2 { margin:0 0 4px; font-size:19px; color:#521c20; }
+  .ct-card .sub { margin:0 0 16px; font-size:12px; color:var(--c-muted); }
+  .ct-section-title { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:0 0 12px; }
+  .ct-section-title h2 { margin:0; font-size:19px; color:#521c20; }
+  .ct-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:0 15px; border-radius:9px; border:1px solid #dac6a5; background:#fffaf1; color:#6d3a2f; font-size:12px; font-weight:700; cursor:pointer; transition:.2s; }
+  .ct-btn:hover { border-color:#be9a55; background:#fff2dc; }
+  .ct-btn.primary { background:var(--c-red); border-color:var(--c-red); color:#fff7e8; }
+  .ct-btn.primary:hover { background:var(--c-red-deep); }
+  .ct-btn.gold { background:linear-gradient(135deg,#ffe8ad,#e5bb60); border-color:#dfbf7e; color:#54131c; }
+  .ct-btn.danger { color:#a02a34; border-color:#e5b9b8; background:#fff7f5; }
+  .ct-btn.sm { min-height:30px; padding:0 11px; font-size:11px; border-radius:7px; }
+  .ct-btn:disabled { opacity:.55; cursor:not-allowed; }
+  .ct-content-toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:14px; }
+  .ct-filter { border:1px solid var(--c-line); background:#fffdf8; color:#765d51; border-radius:999px; padding:6px 13px; font-size:12px; cursor:pointer; }
+  .ct-filter.on { background:#f6e5c7; border-color:#d6b474; color:#7d1a29; font-weight:700; }
+  .ct-post { display:flex; gap:15px; padding:15px 0; border-top:1px solid #f0e4d0; }
+  .ct-post:first-child { border-top:0; padding-top:0; }
+  .ct-post-cover { width:108px; height:72px; flex:0 0 auto; border-radius:10px; overflow:hidden; background:#f0e5d1; display:flex; align-items:center; justify-content:center; color:#bda57f; font-size:11px; }
+  .ct-post-cover img { width:100%; height:100%; object-fit:cover; display:block; }
+  .ct-post-main { flex:1; min-width:0; }
+  .ct-post-title { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:15px; font-weight:700; color:#431d1e; }
+  .ct-badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:10px; font-weight:700; letter-spacing:.03em; white-space:nowrap; }
+  .ct-badge.pending { background:#fff0d2; color:#8f5a11; }
+  .ct-badge.approved { background:#e8f3e6; color:#3f6a3d; }
+  .ct-badge.rejected { background:#fbe8e4; color:#a13b35; }
+  .ct-badge.removed { background:#efedf1; color:#6c6173; }
+  .ct-badge.withdrawn { background:#eef0f3; color:#607080; }
+  .ct-meta { margin-top:4px; font-size:11px; color:#a18c7b; display:flex; gap:10px; flex-wrap:wrap; }
+  .ct-note { margin-top:7px; padding:7px 10px; border-radius:8px; background:#fff4e3; color:#8a5b42; font-size:12px; line-height:1.65; white-space:pre-wrap; }
+  .ct-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+  .ct-empty { text-align:center; padding:36px 18px; color:#998473; font-size:13px; }
+  .ct-empty b { display:block; margin-bottom:5px; color:#72564a; font-size:15px; }
+  .ct-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  .ct-field { display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }
+  .ct-field label { font-size:12px; font-weight:700; color:#6d5146; }
+  .ct-field input, .ct-field textarea, .ct-field select { width:100%; border:1px solid #e3d2b9; border-radius:9px; background:#fffdf8; padding:10px 12px; font-size:13px; color:#3f2b25; font-family:inherit; outline:none; }
+  .ct-field input:focus, .ct-field textarea:focus { border-color:#c89559; box-shadow:0 0 0 3px rgba(208,166,99,.15); }
+  .ct-field textarea { min-height:150px; resize:vertical; line-height:1.8; }
+  .ct-field .hint { font-size:11px; color:#a18c7b; }
+  .ct-profile-layout { display:grid; grid-template-columns:200px 1fr; gap:24px; align-items:start; }
+  .ct-profile-preview { text-align:center; padding:22px 16px; border-radius:14px; background:#fff6e6; border:1px solid #f0dfc0; }
+  .ct-profile-preview .ct-avatar { margin:0 auto 12px; width:92px; height:92px; border:2px solid #dbae5e; background:#f3e4c9; color:#8f5d2d; font-size:32px; }
+  .ct-profile-preview .nm { font-size:18px; font-weight:800; color:#531d22; }
+  .ct-profile-preview .sg { margin-top:4px; font-size:12px; color:#967a5e; }
+  .ct-avatar-actions { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px; }
+  .ct-avatar-actions label { cursor:pointer; }
+  .ct-notice { display:flex; gap:12px; padding:14px 0; border-top:1px solid #f0e4d0; }
+  .ct-notice:first-child { border-top:0; padding-top:0; }
+  .ct-notice-dot { width:8px; height:8px; flex:0 0 auto; border-radius:50%; margin-top:7px; background:#d6c3a7; }
+  .ct-notice.unread .ct-notice-dot { background:#b42031; box-shadow:0 0 0 3px rgba(180,32,49,.12); }
+  .ct-notice .nt { font-size:14px; font-weight:700; color:#4f2825; }
+  .ct-notice .nb { font-size:12px; color:#876f61; line-height:1.75; margin-top:2px; white-space:pre-wrap; }
+  .ct-notice time { display:block; margin-top:3px; font-size:11px; color:#af9a86; }
+  .ct-login { max-width:520px; margin:60px auto; text-align:center; background:#fffdf8; border:1px solid var(--c-line); border-radius:18px; padding:46px 28px; }
+  .ct-login .ic { width:72px; height:72px; margin:0 auto 16px; border-radius:50%; background:#f8ead2; display:flex; align-items:center; justify-content:center; color:#a56e2e; font-size:28px; }
+  .ct-login h1 { margin:0 0 8px; font-size:24px; color:#531c24; }
+  .ct-login p { margin:0 0 22px; color:#8b7262; font-size:13px; line-height:1.9; }
+  .ct-modal { position:fixed; inset:0; z-index:200; display:none; align-items:center; justify-content:center; background:rgba(31,16,13,.55); padding:18px; }
+  .ct-modal.open { display:flex; }
+  .ct-modal-panel { width:min(680px,100%); max-height:90vh; overflow:auto; background:#fffdf8; border-radius:16px; padding:24px 24px 20px; border:1px solid var(--c-line); box-shadow:0 24px 80px rgba(30,10,10,.3); }
+  .ct-modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .ct-modal-head h3 { margin:0; font-size:20px; color:#531d22; }
+  .ct-modal-head p { margin:3px 0 0; font-size:12px; color:#927b6c; }
+  .ct-modal-x { border:0; background:#f6ecda; width:30px; height:30px; border-radius:50%; cursor:pointer; color:#7c5b47; font-size:18px; line-height:1; }
+  .ct-msg { min-height:20px; margin-top:10px; font-size:12px; color:#a53631; }
+  .ct-toast { position:fixed; left:50%; bottom:28px; transform:translate(-50%,20px); z-index:300; padding:11px 22px; border-radius:999px; background:#3c1b1e; color:#fff1d4; font-size:13px; opacity:0; pointer-events:none; transition:.25s; }
+  .ct-toast.show { opacity:1; transform:translate(-50%,0); }
+  .ct-view-all { font-size:12px; color:#a77633; }
+  @media (max-width:760px) {
+    body { padding-top:60px; }
+    .navbar { height:60px; }
+    .navbar-brand .logo { height:28px; }
+    .navbar-brand .brand-text { font-size:17px; }
+    .menu-toggle { display:block; }
+    .nav-links { display:block; position:absolute; top:60px; left:0; right:0; background:#fffdf8; padding:0 20px; border-top:1px solid var(--c-line); max-height:0; overflow:hidden; opacity:0; transition:.3s; }
+    .nav-links.open { max-height:520px; opacity:1; padding-top:10px; padding-bottom:14px; }
+    .nav-links li a { width:100%; text-align:center; }
+    .ct-wrap { padding:18px 14px 44px; }
+    .ct-hero { padding:22px 18px; border-radius:16px; }
+    .ct-hero-info h1 { font-size:24px; }
+    .ct-stats { grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px; }
+    .ct-stat { padding:9px 3px; }
+    .ct-stat b { font-size:18px; }
+    .ct-stat span { font-size:9px; }
+    .ct-tabs button { padding:9px 10px; font-size:12px; }
+    .ct-profile-layout { grid-template-columns:1fr; }
+    .ct-form-grid { grid-template-columns:1fr; gap:0; }
+    .ct-post-cover { width:82px; height:60px; }
+    .ct-post { gap:10px; }
+    .ct-card { padding:16px 14px; }
+  }
+</style>
+</head>
+<body>
+<header class="navbar" id="navbar">
+  <div class="container">
+    <div class="navbar-brand">
+      <img class="logo" src="https://user-assets.sxlcdn.com/images/1138507/FnXCnd1-XDIsMnQHRLQD_xUKHJac.jpg?imageMogr2/strip/auto-orient/thumbnail/1200x9000%3E/quality/90!/format/png" alt="极光创工作室logo" loading="lazy" onerror="this.style.display='none'">
+      <span class="brand-text">极光创工作室</span>
+    </div>
+    <button class="menu-toggle" id="menuToggle" aria-label="菜单"><i class="fas fa-bars"></i></button>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="../">主站</a></li>
+      <li><a href="../map/">地图库</a></li>
+      <li><a href="../blog/">极创博客</a></li>
+      <li><a href="./" class="active">创作中心</a></li>
+    </ul>
+  </div>
+</header>
+<div class="ct-wrap" id="app"><div class="ct-loading">正在加载创作中心…</div></div>
+<div class="ct-modal" id="editModal" role="dialog" aria-modal="true">
+  <div class="ct-modal-panel" id="editBody"></div>
+</div>
+<div class="ct-toast" id="toast"></div>
+<script src="../config.js"></script>
+<script src="../assets/js/data-api.js"></script>
+<script src="../assets/js/memorial.js"></script>
+<script>
+(function () {
+  'use strict';
+  var app = document.getElementById('app');
+  var state = { me: null, tab: 'overview', filter: 'all', loading: false, avatarData: '', lastToken: localStorage.getItem('xc_token') || '' };
+  var STATUS = { pending: '待审核', approved: '已发布', rejected: '未通过', removed: '已下架', withdrawn: '已撤回' };
+  var KIND = { dynamic: '动态', work: '作品', map: '地图' };
+  function $(id) { return document.getElementById(id); }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmt(ts) { if (!ts) return ''; var d = new Date(ts); return d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0'); }
+  function toast(text) { var el = $('toast'); el.textContent = text; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(function () { el.classList.remove('show'); }, 2600); }
+  function api(path, options) { return window.ACNS.api(path, options); }
+  function profile() { return (state.me && state.me.user && state.me.user.profile) || {}; }
+  function displayName() { return profile().name || (state.me && (state.me.member ? state.me.member.name : state.me.user.name)) || '用户'; }
+  function avatarHtml(sizeClass) {
+    var pf = profile(); var av = state.avatarData || pf.avatar;
+    if (av) return '<div class="ct-avatar ' + (sizeClass || '') + '"><img src="' + esc(av) + '" alt="头像"></div>';
+    return '<div class="ct-avatar ' + (sizeClass || '') + '">' + esc(displayName().charAt(0)) + '</div>';
+  }
+  function openLogin() { if (window.ACNS && window.ACNS.openLogin) window.ACNS.openLogin(); }
+  function renderLogin() {
+    app.innerHTML = '<div class="ct-login"><div class="ic"><i class="fas fa-feather-alt"></i></div><h1>登录后进入创作中心</h1><p>发布内容、查看审核状态、修改作品和编辑个人主页，都在这里完成。</p><button class="ct-btn primary" id="ctLoginBtn">邮箱验证码登录</button></div>';
+    $('ctLoginBtn').addEventListener('click', openLogin);
+  }
+  function loadMe() {
+    if (!localStorage.getItem('xc_token') && !localStorage.getItem('acns_token')) { state.me = null; renderLogin(); return; }
+    state.loading = true;
+    api('/api/me').then(function (data) {
+      state.loading = false; state.me = data; state.avatarData = ''; render(); renderNav();
+    }).catch(function (err) {
+      state.loading = false;
+      if (err.status === 401 || err.status === 403) { renderLogin(); return; }
+      app.innerHTML = '<div class="ct-card"><div class="ct-empty"><b>加载失败</b>' + esc(err.message || '服务器繁忙，请稍后重试') + '</div></div>';
+    });
+  }
+  function renderNav() { if (window.ACNS && window.ACNS.state) { /* nav is handled by memorial.js */ } }
+  function setTab(tab) {
+    state.tab = tab;
+    if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+    render();
+  }
+  function render() {
+    if (!state.me) { renderLogin(); return; }
+    var me = state.me, pf = profile(), m = me.member, u = me.user || {};
+    app.innerHTML = [
+      '<section class="ct-hero"><div class="ct-hero-main">',
+      avatarHtml(''),
+      '<div class="ct-hero-info"><h1>' + esc(displayName()) + '</h1>',
+      '<div class="ct-role">' + (m ? esc((m.role || '成员') + ' · ' + ((m.groups || []).join(' / ') || '未分组')) : '普通用户') + ' · ' + esc((u.emailMasked || u.email || '')) + '</div>',
+      (pf.tagline ? '<div class="ct-hero-sign">' + esc(pf.tagline) + '</div>' : ''),
+      (pf.bio ? '<p class="ct-bio">' + esc(pf.bio) + '</p>' : '<p class="ct-bio">还没有填写个人简介，点击“编辑资料”介绍一下自己吧。</p>'),
+      '<div class="ct-hero-actions"><button class="ct-pill gold" id="ctPublish">＋ 发布内容</button><button class="ct-pill" id="ctEditProfile">编辑资料</button>' + (m ? '<a class="ct-pill" href="../Management/member/">查看成员档案</a>' : '') + '<button class="ct-pill" id="ctLogout">退出登录</button></div>',
+      '</div></div>',
+      '<div class="ct-stats">' +
+        '<div class="ct-stat"><b>' + (me.stats.total || 0) + '</b><span>全部内容</span></div>' +
+        '<div class="ct-stat"><b>' + (me.stats.approved || 0) + '</b><span>已发布</span></div>' +
+        '<div class="ct-stat"><b>' + (me.stats.pending || 0) + '</b><span>待审核</span></div>' +
+        '<div class="ct-stat"><b>' + (me.stats.rejected || 0) + '</b><span>未通过</span></div>' +
+        '<div class="ct-stat"><b>' + (me.unread || 0) + '</b><span>未读消息</span></div>' +
+      '</div></section>',
+      '<div class="ct-tabs"><button data-tab="overview" class="' + (state.tab === 'overview' ? 'on' : '') + '">概览</button>',
+      '<button data-tab="content" class="' + (state.tab === 'content' ? 'on' : '') + '">我的内容<span class="num">' + (me.posts.length) + '</span></button>',
+      '<button data-tab="profile" class="' + (state.tab === 'profile' ? 'on' : '') + '">编辑资料</button>',
+      '<button data-tab="notices" class="' + (state.tab === 'notices' ? 'on' : '') + '">消息通知' + (me.unread ? '<span class="num">' + me.unread + '</span>' : '') + '</button></div>',
+      '<div class="ct-panel ' + (state.tab === 'overview' ? 'on' : '') + '" id="ctOverview">' + overviewHtml() + '</div>',
+      '<div class="ct-panel ' + (state.tab === 'content' ? 'on' : '') + '" id="ctContent">' + contentHtml() + '</div>',
+      '<div class="ct-panel ' + (state.tab === 'profile' ? 'on' : '') + '" id="ctProfile">' + profileHtml() + '</div>',
+      '<div class="ct-panel ' + (state.tab === 'notices' ? 'on' : '') + '" id="ctNotices">' + noticesHtml() + '</div>'
+    ].join('');
+    bindCommon();
+    if (state.tab === 'profile') bindProfile();
+    if (state.tab === 'content') bindContent();
+  }
+  function overviewHtml() {
+    var me = state.me, recent = me.posts.slice(0, 4), notices = (me.notifications || []).slice(0, 4);
+    return [
+      '<div class="ct-card"><div class="ct-section-title"><h2>创作概览</h2><button class="ct-btn sm" id="ctQuickPublish">＋ 发布新内容</button></div>',
+      recent.length ? recent.map(function (p) { return '<div class="ct-post"><div class="ct-post-cover">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '暂无封面') + '</div><div class="ct-post-main"><div class="ct-post-title">' + esc(p.title) + '<span class="ct-badge ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span></div><div class="ct-meta"><span>' + esc(KIND[p.kind] || p.kind) + '</span><span>' + esc(p.category || '') + '</span><span>' + fmt(p.createdAt) + '</span></div></div></div>'; }).join('') : '<div class="ct-empty"><b>还没有发布记录</b>点击“发布内容”开始你的第一篇创作。</div>',
+      '</div>',
+      '<div class="ct-card"><div class="ct-section-title"><h2>最近消息</h2><button class="ct-btn sm" data-goto="notices">查看全部</button></div>',
+      notices.length ? notices.map(noticeHtml).join('') : '<div class="ct-empty"><b>暂无审核消息</b>审核结果会通过邮件和这里同步给你。</div>', '</div>'
+    ].join('');
+  }
+  function contentHtml() {
+    var posts = state.me.posts.slice();
+    if (state.filter !== 'all') posts = posts.filter(function (p) { return p.status === state.filter; });
+    var filters = [['all', '全部'], ['pending', '待审核'], ['approved', '已发布'], ['rejected', '未通过'], ['withdrawn', '已撤回'], ['removed', '已下架']];
+    return '<div class="ct-card"><div class="ct-section-title"><h2>我的内容</h2><button class="ct-btn primary" id="ctNewPost">＋ 发布内容</button></div>' +
+      '<div class="ct-content-toolbar">' + filters.map(function (f) { var n = f[0] === 'all' ? state.me.posts.length : state.me.posts.filter(function (p) { return p.status === f[0]; }).length; return '<button class="ct-filter ' + (state.filter === f[0] ? 'on' : '') + '" data-filter="' + f[0] + '">' + f[1] + ' ' + n + '</button>'; }).join('') + '</div>' +
+      (posts.length ? posts.map(postHtml).join('') : '<div class="ct-empty"><b>这里还没有内容</b>换一个状态筛选，或发布新的内容。</div>') +
+      '<div style="margin-top:15px;font-size:12px;color:#a18c7b;">已发布内容修改后会重新进入待审核；待审核内容可撤回；未通过内容可修改后重新提交。</div></div>';
+  }
+  function postHtml(p) {
+    var acts = [];
+    if (['pending', 'rejected', 'approved'].indexOf(p.status) >= 0) acts.push('<button class="ct-btn sm" data-act="edit" data-id="' + p.id + '">编辑内容</button>');
+    if (p.status === 'pending') acts.push('<button class="ct-btn sm danger" data-act="withdraw" data-id="' + p.id + '">撤回审核</button>');
+    if (['rejected', 'withdrawn'].indexOf(p.status) >= 0) acts.push('<button class="ct-btn sm primary" data-act="resubmit" data-id="' + p.id + '">重新提交审核</button>');
+    if (p.status === 'approved') acts.push('<a class="ct-btn sm" href="' + (p.kind === 'map' ? '../map/' : '../blog/post/?id=local-' + p.id) + '">查看已发布</a>');
+    return '<div class="ct-post"><div class="ct-post-cover">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '暂无封面') + '</div><div class="ct-post-main">' +
+      '<div class="ct-post-title">' + esc(p.title) + '<span class="ct-badge ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span></div>' +
+      '<div class="ct-meta"><span>' + esc(KIND[p.kind] || p.kind) + '</span><span>' + esc(p.category || '') + '</span><span>创建于 ' + fmt(p.createdAt) + '</span>' + (p.reviewedAt ? '<span>处理于 ' + fmt(p.reviewedAt) + '</span>' : '') + '</div>' +
+      (p.reviewNote ? '<div class="ct-note">审核备注：' + esc(p.reviewNote) + '</div>' : '') +
+      (acts.length ? '<div class="ct-actions">' + acts.join('') + '</div>' : '') + '</div></div>';
+  }
+  function profileHtml() {
+    var pf = profile();
+    return '<div class="ct-card"><div class="ct-section-title"><h2>编辑个人主页</h2><span class="ct-view-all">保存后首页和账号面板立即生效</span></div>' +
+      '<div class="ct-profile-layout"><div class="ct-profile-preview">' + avatarHtml('') + '<div class="nm">' + esc(displayName()) + '</div><div class="sg">' + esc(pf.tagline || '还没有个性签名') + '</div></div>' +
+      '<div><div class="ct-form-grid"><div class="ct-field"><label>昵称</label><input id="pfName" maxlength="30" value="' + esc(pf.name || displayName()) + '"><span class="hint">1-30 个字，展示在个人主页。</span></div><div class="ct-field"><label>个性签名</label><input id="pfTagline" maxlength="60" value="' + esc(pf.tagline || '') + '" placeholder="例如：热爱创作，认真造梦"></div></div>' +
+      '<div class="ct-field"><label>头像</label><div class="ct-avatar-actions"><input id="pfAvatar" type="url" placeholder="图片链接（可留空）" value="' + esc(/^data:/.test(pf.avatar || '') ? '' : (pf.avatar || '')) + '" style="flex:1;min-width:200px;"><label class="ct-btn sm">选择图片<input id="pfFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;"></label><button class="ct-btn sm" id="pfAvatarClear" type="button">清除头像</button></div><span class="hint">支持图片链接或上传图片，图片不超过 3MB。</span></div>' +
+      '<div class="ct-field"><label>个人简介</label><textarea id="pfBio" maxlength="200" placeholder="介绍一下你自己、你的创作方向或想说的话">' + esc(pf.bio || '') + '</textarea><span class="hint"><span id="pfBioCount">' + (pf.bio || '').length + '</span>/200</span></div>' +
+      '<button class="ct-btn primary" id="pfSave">保存个人资料</button><div class="ct-msg" id="pfMsg"></div></div></div></div>';
+  }
+  function noticesHtml() {
+    var list = state.me.notifications || [];
+    return '<div class="ct-card"><div class="ct-section-title"><h2>消息通知</h2>' + (state.me.unread ? '<button class="ct-btn sm" id="ctReadAll">全部标记已读</button>' : '') + '</div>' +
+      (list.length ? list.map(noticeHtml).join('') : '<div class="ct-empty"><b>暂无消息</b>审核结果、审核备注和修改提醒会在这里显示，也会发送到你的邮箱。</div>') + '</div>';
+  }
+  function noticeHtml(n) { return '<div class="ct-notice ' + (n.readAt ? '' : 'unread') + '"><span class="ct-notice-dot"></span><div><div class="nt">' + esc(n.title) + '</div><div class="nb">' + esc(n.body || '') + '</div><time>' + fmt(n.createdAt) + '</time></div></div>'; }
+  function bindCommon() {
+    ['ctPublish', 'ctQuickPublish', 'ctNewPost'].forEach(function (id) {
+      var el = $(id);
+      if (el) el.addEventListener('click', function () { window.ACNS.openComposer(); });
+    });
+    var logout = $('ctLogout'); if (logout) logout.addEventListener('click', function () {
+      window.ACNS.api('/api/auth/logout', { method: 'POST' }).catch(function () {}); localStorage.removeItem('xc_token'); localStorage.removeItem('acns_token'); setTimeout(function () { location.href = '../'; }, 300);
+    });
+    var editProfile = $('ctEditProfile'); if (editProfile) editProfile.addEventListener('click', function () { setTab('profile'); });
+    app.querySelectorAll('[data-tab]').forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+    app.querySelectorAll('[data-goto]').forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.goto); }); });
+  }
+  var menuToggle = $('menuToggle');
+  if (menuToggle) menuToggle.addEventListener('click', function () { $('navLinks').classList.toggle('open'); });
+  function bindContent() {
+    app.querySelectorAll('[data-filter]').forEach(function (b) { b.addEventListener('click', function () { state.filter = b.dataset.filter; render(); }); });
+    app.querySelectorAll('[data-act]').forEach(function (b) {
+      b.addEventListener('click', function () { var id = Number(b.dataset.id); if (b.dataset.act === 'edit') openEditor(id); else if (b.dataset.act === 'withdraw') withdrawPost(id); else if (b.dataset.act === 'resubmit') resubmitPost(id); });
+    });
+  }
+  function bindProfile() {
+    var bio = $('pfBio'); if (bio) bio.addEventListener('input', function () { if ($('pfBioCount')) $('pfBioCount').textContent = bio.value.length; });
+    var file = $('pfFile'); if (file) file.addEventListener('change', function () {
+      var f = file.files && file.files[0]; if (!f) return;
+      if (f.size > 3 * 1024 * 1024) { toast('图片不能超过 3MB'); file.value = ''; return; }
+      var r = new FileReader(); r.onload = function () { state.avatarData = r.result; if ($('pfAvatar')) $('pfAvatar').value = ''; render(); state.tab = 'profile'; setTab('profile'); }; r.readAsDataURL(f);
+    });
+    var clear = $('pfAvatarClear'); if (clear) clear.addEventListener('click', function () { state.avatarData = ''; $('pfAvatar').value = ''; toast('头像已清除，保存后生效'); });
+    var save = $('pfSave'); if (save) save.addEventListener('click', saveProfile);
+  }
+  function saveProfile() {
+    var btn = $('pfSave'); btn.disabled = true; $('pfMsg').textContent = '';
+    var payload = { name: $('pfName').value.trim(), tagline: $('pfTagline').value.trim(), bio: $('pfBio').value.trim(), avatar: state.avatarData || $('pfAvatar').value.trim() };
+    api('/api/me/profile', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
+      toast('个人资料已保存'); state.avatarData = ''; loadMe();
+    }).catch(function (err) { $('pfMsg').textContent = err.message || '保存失败'; btn.disabled = false; });
+  }
+  function openEditor(id) {
+    var p = state.me.posts.find(function (x) { return Number(x.id) === Number(id); }); if (!p) return;
+    $('editBody').innerHTML = [
+      '<div class="ct-modal-head"><div><h3>编辑内容</h3><p>修改后会重新进入待审核队列；通过后所有人可见。</p></div><button class="ct-modal-x" id="editClose">&times;</button></div>',
+      '<div class="ct-field"><label>标题</label><input id="epTitle" maxlength="80" value="' + esc(p.title) + '"></div>',
+      '<div class="ct-form-grid"><div class="ct-field"><label>分类</label>' + (p.kind === 'map' ? '<input id="epCat" value="地图开发" disabled>' : '<select id="epCat">' + ['工作室动态', '建筑教程', '玩法设计', '成员访谈', '活动记录', '测试玩法设计', '美食频道', '都市怪谈', '言行大帝'].map(function (c) { return '<option' + (c === p.category ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>') + '</div>',
+      '<div class="ct-field"><label>封面</label><input id="epCover" value="' + esc(p.cover || '') + '" placeholder="图片链接，或留空"></div></div>',
+      '<div class="ct-field"><label>正文</label><textarea id="epBody" maxlength="5000">' + esc(p.content || '') + '</textarea></div>',
+      '<div class="ct-field"><label>作品链接（可选）</label><input id="epLink" value="' + esc(p.link || '') + '" placeholder="https://..."></div>',
+      (p.kind === 'map' ? '<div class="ct-form-grid"><div class="ct-field"><label>平台</label><input id="epPlatform" value="' + esc((p.meta && p.meta.platform) || '') + '"></div><div class="ct-field"><label>地图类型</label><input id="epMapType" value="' + esc((p.meta && p.meta.mapType) || '') + '"></div><div class="ct-field"><label>制作状态</label><input id="epMapStatus" value="' + esc((p.meta && p.meta.mapStatus) || '') + '"></div><div class="ct-field"><label>标签</label><input id="epTags" value="' + esc((p.meta && p.meta.tags) || '') + '"></div></div>' : ''),
+      '<div class="ct-actions"><button class="ct-btn primary" id="epSave">保存并重新提交审核</button><button class="ct-btn" id="epCancel">取消</button></div><div class="ct-msg" id="epMsg"></div>'
+    ].join('');
+    $('editModal').classList.add('open');
+    $('editClose').onclick = closeEditor; $('epCancel').onclick = closeEditor;
+    $('epSave').onclick = function () {
+      var btn = $('epSave'); btn.disabled = true; $('epMsg').textContent = '';
+      var body = { title: $('epTitle').value.trim(), content: $('epBody').value.trim(), link: $('epLink').value.trim(), cover: $('epCover').value.trim(), category: p.kind === 'map' ? p.category : $('epCat').value };
+      if (p.kind === 'map') body.meta = { platform: $('epPlatform').value, mapType: $('epMapType').value, mapStatus: $('epMapStatus').value, tags: $('epTags').value };
+      api('/api/posts/' + p.id + '/edit', { method: 'POST', body: JSON.stringify(body) }).then(function () { closeEditor(); toast('已保存并重新提交审核'); loadMe(); }).catch(function (err) { $('epMsg').textContent = err.message || '保存失败'; btn.disabled = false; });
+    };
+  }
+  function closeEditor() { $('editModal').classList.remove('open'); }
+  function withdrawPost(id) { if (!confirm('确定撤回这条待审核内容吗？可以稍后重新提交。')) return; api('/api/posts/' + id + '/withdraw', { method: 'POST' }).then(function () { toast('已撤回审核'); loadMe(); }).catch(function (e) { toast(e.message || '操作失败'); }); }
+  function resubmitPost(id) { api('/api/posts/' + id + '/resubmit', { method: 'POST' }).then(function () { toast('已重新提交审核'); loadMe(); }).catch(function (e) { toast(e.message || '操作失败'); }); }
+  app.addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'ctReadAll') { api('/api/me/notifications/read', { method: 'POST' }).then(function () { toast('已全部标记已读'); loadMe(); }).catch(function (e) { toast(e.message); }); }
+  });
+  $('editModal').addEventListener('click', function (e) { if (e.target === $('editModal')) closeEditor(); });
+  window.addEventListener('acns:me-changed', loadMe);
+  window.addEventListener('storage', function (e) { if (e.key === 'xc_token' || e.key === 'acns_token') checkLogin(); });
+  function checkLogin() {
+    var t = localStorage.getItem('xc_token') || localStorage.getItem('acns_token') || '';
+    if (t && t !== state.lastToken) { state.lastToken = t; state.me = null; loadMe(); }
+    else if (!t && state.me) { state.lastToken = ''; state.me = null; renderLogin(); }
+  }
+  setInterval(checkLogin, 800);
+  var hash = (location.hash || '#overview').slice(1); if (['overview', 'content', 'profile', 'notices'].indexOf(hash) >= 0) state.tab = hash;
+  document.addEventListener('click', function (e) { if (e.target && e.target.closest && e.target.closest('[data-tab]')) { /* handled in render */ } });
+  loadMe();
+})();
+</script>
+</body>
+</html>
