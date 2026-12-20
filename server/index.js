@@ -57,6 +57,9 @@ const defaultDb = () => ({
   mailQueue: [],
   nextNotificationId: 1,
   nextMailId: 1,
+  likes: {},
+  postStats: {},
+  viewLog: {},
 });
 
 let db = loadJson(DB_FILE, defaultDb());
@@ -87,6 +90,9 @@ if (!Array.isArray(db.notifications)) db.notifications = [];
 if (!Array.isArray(db.mailQueue)) db.mailQueue = [];
 if (!Number.isInteger(db.nextNotificationId)) db.nextNotificationId = 1;
 if (!Number.isInteger(db.nextMailId)) db.nextMailId = 1;
+if (!db.likes || typeof db.likes !== 'object') db.likes = {};
+if (!db.postStats || typeof db.postStats !== 'object') db.postStats = {};
+if (!db.viewLog || typeof db.viewLog !== 'object') db.viewLog = {};
 
 function saveDb() {
   const tmp = DB_FILE + '.tmp';
@@ -501,6 +507,17 @@ async function requireUser(req, res, next) {
     return res.status(401).json({ error: '登录已过期，请重新登录' });
   }
   return res.status(401).json({ error: '请先登录' });
+}
+
+async function viewerEmailOf(req) {
+  const session = readSession(req, 'member');
+  if (session) {
+    return String(session.email || (session.qq ? `${session.qq}@qq.com` : '')).toLowerCase();
+  }
+  const token = (req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim();
+  if (!token) return '';
+  const official = await verifyOfficialToken(token);
+  return official ? String(official.email || '').toLowerCase() : '';
 }
 
 function requireAdmin(req, res, next) {
@@ -1062,7 +1079,7 @@ app.get('/api/me', requireUser, (req, res) => {
     stats: { total: myPosts.length, pending, approved, rejected, removed, withdrawn },
     unread: myNotifications.filter((n) => !n.readAt).length,
     notifications: myNotifications.slice(0, 30),
-    posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, true, req)),
+    posts: myPosts.slice().sort((a, b) => b.createdAt - a.createdAt).map((p) => publicPost(p, true, req, req.user.email)),
   });
 });
 
@@ -1172,7 +1189,9 @@ function absoluteUploads(req, value) {
   return out;
 }
 
-function publicPost(post, includeContent, req) {
+function publicPost(post, includeContent, req, viewerEmail) {
+  const likeMap = (db.likes && db.likes[post.id]) || {};
+  const stats = (db.postStats && db.postStats[post.id]) || {};
   const out = {
     id: post.id,
     kind: post.kind,
@@ -1187,6 +1206,10 @@ function publicPost(post, includeContent, req) {
     createdAt: post.createdAt,
     reviewedAt: post.reviewedAt || null,
     reviewNote: post.reviewNote || '',
+    likes: Object.keys(likeMap).length,
+    views: Number(stats.views) || 0,
+    plays: Number(stats.plays) || 0,
+    liked: Boolean(viewerEmail && likeMap[String(viewerEmail).toLowerCase()]),
   };
   if (includeContent || post.status === 'approved') out.content = absoluteUploads(req, post.content);
   return out;
@@ -1358,7 +1381,7 @@ app.get('/api/posts', (req, res) => {
   res.json({ posts: list });
 });
 
-app.get('/api/posts/:id', (req, res) => {
+app.get('/api/posts/:id', async (req, res) => {
   const id = Number.parseInt(String(req.params.id).replace(/^local-/, ''), 10);
   if (!Number.isFinite(id)) return safeJson(res, 400, { error: '文章编号不正确' });
   const post = db.posts.find((p) => p.id === id);
@@ -1369,7 +1392,49 @@ app.get('/api/posts/:id', (req, res) => {
   if (post.status !== 'approved' && !admin && (!session || sessionEmail !== String(post.authorEmail || '').toLowerCase())) {
     return safeJson(res, 404, { error: '文章不存在或尚未通过审核' });
   }
-  res.json({ post: publicPost(post, true, req) });
+  const viewer = await viewerEmailOf(req);
+  res.json({ post: publicPost(post, true, req, viewer) });
+});
+
+app.post('/api/posts/:id/like', requireUser, (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const post = db.posts.find((p) => p.id === id);
+  if (!post) return safeJson(res, 404, { error: '内容不存在' });
+  if (post.status !== 'approved') return safeJson(res, 400, { error: '内容通过审核后才能点赞' });
+  const email = String(req.user.email || '').toLowerCase();
+  if (!db.likes[id]) db.likes[id] = {};
+  const liked = Boolean(db.likes[id][email]);
+  if (liked) delete db.likes[id][email];
+  else db.likes[id][email] = nowMs();
+  saveDb();
+  res.json({ ok: true, liked: !liked, likes: Object.keys(db.likes[id]).length });
+});
+
+app.post('/api/posts/:id/view', (req, res) => {
+  const id = Number.parseInt(req.params.id, 10);
+  const post = db.posts.find((p) => p.id === id);
+  if (!post) return safeJson(res, 404, { error: '内容不存在' });
+  if (post.status !== 'approved') return safeJson(res, 404, { error: '内容不存在或尚未通过审核' });
+  if (!db.postStats[id]) db.postStats[id] = { views: 0, plays: 0 };
+  const ua = String(req.headers['user-agent'] || '').slice(0, 120);
+  const day = new Date(Date.now() + 8 * 3600 * 1000).toISOString().slice(0, 10);
+  const viewKey = `${id}:${clientIp(req)}:${sha256(ua).slice(0, 16)}:${day}`;
+  let counted = false;
+  if (!db.viewLog[viewKey]) {
+    db.viewLog[viewKey] = nowMs();
+    db.postStats[id].views = (Number(db.postStats[id].views) || 0) + 1;
+    counted = true;
+  }
+  if (req.body && req.body.play === true) {
+    db.postStats[id].plays = (Number(db.postStats[id].plays) || 0) + 1;
+  }
+  // 只保留最近约 2 万条浏览去重记录
+  const logKeys = Object.keys(db.viewLog);
+  if (logKeys.length > 20000) {
+    logKeys.sort((a, b) => (db.viewLog[a] || 0) - (db.viewLog[b] || 0)).slice(0, logKeys.length - 20000).forEach((k) => delete db.viewLog[k]);
+  }
+  saveDb();
+  res.json({ ok: true, counted, views: db.postStats[id].views || 0, plays: db.postStats[id].plays || 0, likes: Object.keys(db.likes[id] || {}).length });
 });
 
 /* ------------------------------------------------------------------ */

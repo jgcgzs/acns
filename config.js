@@ -16,6 +16,8 @@
     API_BASE: official,
     DATA_BASE: localHosts.test(location.hostname) ? '' : dataServer,
     CLIENT_MODE: 'native',
-    TOKEN_KEY: 'xc_token'
+    TOKEN_KEY: 'xc_token',
+    // 澳门回归 27 周年主题到期时间：三天后自动恢复官网原版样式
+    MACAU_THEME_END: '2026-12-23T16:01:00+08:00'
   };
 })();

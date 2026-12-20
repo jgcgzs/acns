@@ -1,4 +1,11 @@
 /* 极光创工作室官网 · 热烈庆祝澳门回归祖国 27 周年主题 */
+html.macau-expired .macau-ribbon,
+html.macau-expired .macau-hero,
+html.macau-expired .macau-section,
+html.macau-expired .macau-blessing,
+html.macau-expired .macau-studio-bridge,
+html.macau-expired .macau-nav-item { display: none !important; }
+
 :root {
   --macau-red: #9d1b2d;
   --macau-red-deep: #6f0d1c;

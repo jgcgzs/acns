@@ -245,7 +245,7 @@
     var me = state.me, recent = me.posts.slice(0, 4), notices = (me.notifications || []).slice(0, 4);
     return [
       '<div class="ct-card"><div class="ct-section-title"><h2>创作概览</h2><button class="ct-btn sm" id="ctQuickPublish">＋ 发布新内容</button></div>',
-      recent.length ? recent.map(function (p) { return '<div class="ct-post"><div class="ct-post-cover">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '暂无封面') + '</div><div class="ct-post-main"><div class="ct-post-title">' + esc(p.title) + '<span class="ct-badge ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span></div><div class="ct-meta"><span>' + esc(KIND[p.kind] || p.kind) + '</span><span>' + esc(p.category || '') + '</span><span>' + fmt(p.createdAt) + '</span></div></div></div>'; }).join('') : '<div class="ct-empty"><b>还没有发布记录</b>点击“发布内容”开始你的第一篇创作。</div>',
+      recent.length ? recent.map(function (p) { return '<div class="ct-post"><div class="ct-post-cover">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '暂无封面') + '</div><div class="ct-post-main"><div class="ct-post-title">' + esc(p.title) + '<span class="ct-badge ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span></div><div class="ct-meta"><span>' + esc(KIND[p.kind] || p.kind) + '</span><span>' + esc(p.category || '') + '</span><span>' + fmt(p.createdAt) + '</span><span>赞 ' + (p.likes || 0) + '</span><span>浏览 ' + (p.views || 0) + '</span><span>播放 ' + (p.plays || 0) + '</span></div></div></div>'; }).join('') : '<div class="ct-empty"><b>还没有发布记录</b>点击“发布内容”开始你的第一篇创作。</div>',
       '</div>',
       '<div class="ct-card"><div class="ct-section-title"><h2>最近消息</h2><button class="ct-btn sm" data-goto="notices">查看全部</button></div>',
       notices.length ? notices.map(noticeHtml).join('') : '<div class="ct-empty"><b>暂无审核消息</b>审核结果会通过邮件和这里同步给你。</div>', '</div>'
@@ -265,10 +265,13 @@
     if (['pending', 'rejected', 'approved'].indexOf(p.status) >= 0) acts.push('<button class="ct-btn sm" data-act="edit" data-id="' + p.id + '">编辑内容</button>');
     if (p.status === 'pending') acts.push('<button class="ct-btn sm danger" data-act="withdraw" data-id="' + p.id + '">撤回审核</button>');
     if (['rejected', 'withdrawn'].indexOf(p.status) >= 0) acts.push('<button class="ct-btn sm primary" data-act="resubmit" data-id="' + p.id + '">重新提交审核</button>');
-    if (p.status === 'approved') acts.push('<a class="ct-btn sm" href="' + (p.kind === 'map' ? '../map/' : '../blog/post/?id=local-' + p.id) + '">查看已发布</a>');
+    if (p.status === 'approved') {
+      acts.push('<button class="ct-btn sm" data-act="like" data-id="' + p.id + '" style="' + (p.liked ? 'color:#b42336;border-color:#e2a3a8;background:#fff1f1;' : '') + '">' + (p.liked ? '♥ 已赞' : '♡ 点赞') + ' ' + (p.likes || 0) + '</button>');
+      acts.push('<a class="ct-btn sm" href="' + (p.kind === 'map' ? '../map/' : '../blog/post/?id=local-' + p.id) + '">查看已发布</a>');
+    }
     return '<div class="ct-post"><div class="ct-post-cover">' + (p.cover ? '<img src="' + esc(p.cover) + '" alt="">' : '暂无封面') + '</div><div class="ct-post-main">' +
       '<div class="ct-post-title">' + esc(p.title) + '<span class="ct-badge ' + esc(p.status) + '">' + (STATUS[p.status] || p.status) + '</span></div>' +
-      '<div class="ct-meta"><span>' + esc(KIND[p.kind] || p.kind) + '</span><span>' + esc(p.category || '') + '</span><span>创建于 ' + fmt(p.createdAt) + '</span>' + (p.reviewedAt ? '<span>处理于 ' + fmt(p.reviewedAt) + '</span>' : '') + '</div>' +
+      '<div class="ct-meta"><span>' + esc(KIND[p.kind] || p.kind) + '</span><span>' + esc(p.category || '') + '</span><span>创建于 ' + fmt(p.createdAt) + '</span>' + (p.reviewedAt ? '<span>处理于 ' + fmt(p.reviewedAt) + '</span>' : '') + '<span>赞 ' + (p.likes || 0) + '</span><span>浏览 ' + (p.views || 0) + '</span>' + (p.kind === 'dynamic' ? '<span>播放 ' + (p.plays || 0) + '</span>' : '') + '</div>' +
       (p.reviewNote ? '<div class="ct-note">审核备注：' + esc(p.reviewNote) + '</div>' : '') +
       (acts.length ? '<div class="ct-actions">' + acts.join('') + '</div>' : '') + '</div></div>';
   }
@@ -315,7 +318,7 @@
   function bindContent() {
     app.querySelectorAll('[data-filter]').forEach(function (b) { b.addEventListener('click', function () { state.filter = b.dataset.filter; render(); }); });
     app.querySelectorAll('[data-act]').forEach(function (b) {
-      b.addEventListener('click', function () { var id = Number(b.dataset.id); if (b.dataset.act === 'edit') openEditor(id); else if (b.dataset.act === 'withdraw') withdrawPost(id); else if (b.dataset.act === 'resubmit') resubmitPost(id); });
+      b.addEventListener('click', function () { var id = Number(b.dataset.id); if (b.dataset.act === 'edit') openEditor(id); else if (b.dataset.act === 'withdraw') withdrawPost(id); else if (b.dataset.act === 'resubmit') resubmitPost(id); else if (b.dataset.act === 'like') togglePostLike(id); });
     });
   }
   function bindProfile() {
@@ -370,6 +373,11 @@
   function closeEditor() { $('editModal').classList.remove('open'); }
   function withdrawPost(id) { if (!confirm('确定撤回这条待审核内容吗？可以稍后重新提交。')) return; api('/api/posts/' + id + '/withdraw', { method: 'POST' }).then(function () { toast('已撤回审核'); loadMe(); }).catch(function (e) { toast(e.message || '操作失败'); }); }
   function resubmitPost(id) { api('/api/posts/' + id + '/resubmit', { method: 'POST' }).then(function () { toast('已重新提交审核'); loadMe(); }).catch(function (e) { toast(e.message || '操作失败'); }); }
+  function togglePostLike(id) {
+    api('/api/posts/' + id + '/like', { method: 'POST' }).then(function (d) {
+      toast(d.liked ? '已点赞' : '已取消点赞'); loadMe();
+    }).catch(function (e) { toast(e.message || '点赞失败'); });
+  }
   app.addEventListener('click', function (e) {
     if (e.target && e.target.id === 'ctReadAll') { api('/api/me/notifications/read', { method: 'POST' }).then(function () { toast('已全部标记已读'); loadMe(); }).catch(function (e) { toast(e.message); }); }
   });

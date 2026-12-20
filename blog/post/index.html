@@ -1064,7 +1064,10 @@
                             return res.json();
                         });
                     }
-                    return fetch(localUrl).then(function(res) {
+                    var localHeaders = { 'X-Client-Mode': 'native' };
+                    var localToken = localStorage.getItem('xc_token') || localStorage.getItem('acns_token') || '';
+                    if (localToken) localHeaders.Authorization = 'Bearer ' + localToken;
+                    return fetch(localUrl, { headers: localHeaders }).then(function(res) {
                         if (!res.ok) throw new Error('文章不存在或尚未通过审核');
                         return res.json();
                     }).then(function(data) {
@@ -1075,7 +1078,7 @@
                         if (p.cover) body += '封面：' + p.cover + '\n';
                         if (p.link) body += '地图：' + p.link + '\n';
                         body += '\n' + (p.content || '');
-                        return { title: date + '-' + (p.title || '未命名'), body: body, user: { login: p.author || '成员', avatar_url: '' } };
+                        return { title: date + '-' + (p.title || '未命名'), body: body, user: { login: p.author || '成员', avatar_url: '' }, localPost: p };
                     });
                 }
 
@@ -1137,6 +1140,16 @@
                         }
                         html += '</div>'; // .post-header
 
+                        if (issue.localPost) {
+                            var lp = issue.localPost;
+                            html += '<div class="post-engagement" style="display:flex;align-items:center;flex-wrap:wrap;gap:10px 18px;margin:12px 0 4px;font-size:13px;color:#6d7b89;">';
+                            html += '<button type="button" id="postLikeBtn" style="display:inline-flex;align-items:center;gap:6px;border:1px solid ' + (lp.liked ? '#e2a3a8' : '#d5dfe8') + ';background:' + (lp.liked ? '#fff1f1' : '#fff') + ';color:' + (lp.liked ? '#b42336' : '#526170') + ';border-radius:999px;padding:6px 15px;font-size:13px;cursor:pointer;">' + (lp.liked ? '♥' : '♡') + ' 点赞 <b id="postLikes">' + (lp.likes || 0) + '</b></button>';
+                            html += '<span>浏览 <b id="postViews">' + (lp.views || 0) + '</b></span>';
+                            if (lp.kind === 'dynamic') html += '<span>播放 <b id="postPlays">' + (lp.plays || 0) + '</b></span>';
+                            if (lp.link) html += '<a id="postPlayLink" href="' + escHtml(lp.link) + '" target="_blank" rel="noopener" style="color:var(--blue-primary);font-weight:600;">▶ 播放 / 打开链接</a>';
+                            html += '</div>';
+                        }
+
                         if (meta.cover && /^https?:\/\//i.test(meta.cover)) {
                             html += '<div class="post-cover"><img src="' + escHtml(meta.cover) + '" alt="' + escHtml(displayTitle) + '" loading="lazy"></div>';
                         }
@@ -1171,6 +1184,46 @@
                             setTimeout(generateTOC, 100);
                         } else {
                             closeMobileTOC();
+                        }
+
+                        if (issue.localPost) {
+                            (function () {
+                                var lp = issue.localPost;
+                                var dataBase = (window.ACNS_CONFIG && (window.ACNS_CONFIG.DATA_BASE !== undefined ? window.ACNS_CONFIG.DATA_BASE : window.ACNS_CONFIG.API_BASE)) || '';
+                                var likeBtn = document.getElementById('postLikeBtn');
+                                function refreshCounts(d) {
+                                    if (!d) return;
+                                    if (document.getElementById('postViews')) document.getElementById('postViews').textContent = d.views || 0;
+                                    if (document.getElementById('postPlays')) document.getElementById('postPlays').textContent = d.plays || 0;
+                                    if (document.getElementById('postLikes') && d.likes !== undefined) document.getElementById('postLikes').textContent = d.likes;
+                                }
+                                fetch(dataBase + '/api/posts/' + lp.id + '/view', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-Mode': 'native' }, body: '{}' })
+                                    .then(function (r) { return r.ok ? r.json() : null; }).then(refreshCounts).catch(function () {});
+                                if (likeBtn) likeBtn.addEventListener('click', function () {
+                                    var token = localStorage.getItem('xc_token') || localStorage.getItem('acns_token') || '';
+                                    if (!token) { if (window.ACNS && window.ACNS.openLogin) window.ACNS.openLogin(); return; }
+                                    likeBtn.disabled = true;
+                                    fetch(dataBase + '/api/posts/' + lp.id + '/like', { method: 'POST', headers: { 'Authorization': 'Bearer ' + token, 'X-Client-Mode': 'native' } })
+                                        .then(function (r) {
+                                            if (r.status === 401) { likeBtn.disabled = false; if (window.ACNS && window.ACNS.openLogin) window.ACNS.openLogin(); return null; }
+                                            return r.json();
+                                        }).then(function (d) {
+                                            likeBtn.disabled = false;
+                                            if (!d) return;
+                                            if (d.error) { alert(d.error); return; }
+                                            lp.liked = d.liked; lp.likes = d.likes;
+                                            likeBtn.innerHTML = (d.liked ? '♥' : '♡') + ' 点赞 <b id="postLikes">' + d.likes + '</b>';
+                                            likeBtn.style.color = d.liked ? '#b42336' : '#526170';
+                                            likeBtn.style.background = d.liked ? '#fff1f1' : '#fff';
+                                            likeBtn.style.borderColor = d.liked ? '#e2a3a8' : '#d5dfe8';
+                                        }).catch(function () { likeBtn.disabled = false; });
+                                });
+                                var playLink = document.getElementById('postPlayLink');
+                                if (playLink) playLink.addEventListener('click', function () {
+                                    fetch(dataBase + '/api/posts/' + lp.id + '/view', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-Mode': 'native' }, body: JSON.stringify({ play: true }), keepalive: true })
+                                        .then(function (r) { return r.ok ? r.json() : null; }).then(refreshCounts).catch(function () {});
+                                });
+                            })();
                         }
 
                         // ============================================================

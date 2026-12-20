@@ -1398,6 +1398,17 @@
 <script src="assets/js/data-api.js"></script>
 </head>
 <body class="macau-theme">
+    <script>
+        /* 主题到期后，首屏就切回官网原版（具体时间由 config.js 的 MACAU_THEME_END 决定） */
+        (function () {
+            var end = Date.parse((window.ACNS_CONFIG && window.ACNS_CONFIG.MACAU_THEME_END) || '2026-12-23T16:01:00+08:00');
+            if (end && Date.now() >= end) {
+                document.documentElement.classList.add('macau-expired');
+                document.body.classList.remove('macau-theme');
+                document.title = '极光创工作室';
+            }
+        })();
+    </script>
 
     <!-- ============================================================
        彩蛋弹出层
@@ -1422,7 +1433,7 @@
             <button class="menu-toggle" id="menuToggle" aria-label="菜单"><i class="fas fa-bars"></i></button>
             <ul class="nav-links" id="navLinks">
                 <li><a href="./" class="active">主站</a></li>
-                <li><a href="#macau27">澳门回归27周年</a></li>
+                <li class="macau-nav-item"><a href="#macau27">澳门回归27周年</a></li>
                 <li><a href="./map/">地图库</a></li>
                 <li><a href="./blog/">极创博客</a></li>
                 <li><a href="#download">下载 App</a></li>

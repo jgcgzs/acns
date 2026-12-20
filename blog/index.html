@@ -1461,6 +1461,7 @@
                 html += '<span class="title">' + escHtml(post.title) + '</span>';
                 html += '<div class="date-row"><i class="fas fa-calendar-alt"></i> ' + escHtml(post.date) + '</div>';
                 html += authorHtml;
+                if (post.raw) html += '<div class="post-stats-line" style="font-size:11px;color:#91a0ae;margin:5px 0 3px;">赞 ' + (post.raw.likes || 0) + ' · 浏览 ' + (post.raw.views || 0) + (post.raw.kind === 'dynamic' ? ' · 播放 ' + (post.raw.plays || 0) : '') + '</div>';
                 html += '<div class="summary">' + escHtml(post.summary) + '</div>';
                 html += '<span class="read-more">阅读全文 <i class="fas fa-arrow-right"></i></span>';
                 html += '</div></div>';
@@ -1597,7 +1598,10 @@
                             summary: (text.substring(0, 150) + (text.length > 150 ? '...' : '')) || '暂无摘要',
                             date: date,
                             cover: p.cover || '',
-                            raw: p
+                            raw: p,
+                            likes: p.likes || 0,
+                            views: p.views || 0,
+                            plays: p.plays || 0
                         };
                     }
 

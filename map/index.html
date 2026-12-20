@@ -1580,6 +1580,48 @@
             // ============================================================
             // 渲染
             // ============================================================
+            function acnsDataBase(){ return (window.ACNS_CONFIG && (window.ACNS_CONFIG.DATA_BASE !== undefined ? window.ACNS_CONFIG.DATA_BASE : window.ACNS_CONFIG.API_BASE)) || ''; }
+            function mapEngagementHtml(map) {
+                return '<button class="map-like-btn" type="button" data-map-id="' + map.id + '" style="border:1px solid ' + (map.liked ? '#e2a3a8' : '#d5dfe8') + ';background:' + (map.liked ? '#fff1f1' : '#fff') + ';color:' + (map.liked ? '#b42336' : '#526170') + ';border-radius:999px;padding:5px 12px;font-size:11px;cursor:pointer;">' + (map.liked ? '♥' : '♡') + ' 点赞 <b class="map-like-count">' + (map.likes || 0) + '</b></button><span style="font-size:11px;color:#8a99a8;">浏览 <b class="map-view-count">' + (map.views || 0) + '</b></span>';
+            }
+            function refreshMapEngagement(map) {
+                document.querySelectorAll('.map-engagement[data-map-id="' + map.id + '"]').forEach(function (wrap) {
+                    var btn = wrap.querySelector('.map-like-btn');
+                    if (btn) {
+                        btn.innerHTML = (map.liked ? '♥' : '♡') + ' 点赞 <b class="map-like-count">' + (map.likes || 0) + '</b>';
+                        btn.style.color = map.liked ? '#b42336' : '#526170';
+                        btn.style.background = map.liked ? '#fff1f1' : '#fff';
+                        btn.style.borderColor = map.liked ? '#e2a3a8' : '#d5dfe8';
+                    }
+                    var vc = wrap.querySelector('.map-view-count'); if (vc) vc.textContent = map.views || 0;
+                });
+            }
+            function toggleMapLike(map) {
+                var token = localStorage.getItem('xc_token') || localStorage.getItem('acns_token') || '';
+                if (!token) { if (window.ACNS && window.ACNS.openLogin) window.ACNS.openLogin(); return; }
+                fetch(acnsDataBase() + '/api/posts/' + String(map.id).replace(/^local-/, '') + '/like', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'X-Client-Mode': 'native' } })
+                    .then(function (r) { return r.json().then(function (d) { return { status: r.status, data: d }; }); })
+                    .then(function (x) {
+                        if (x.status === 401) { if (window.ACNS && window.ACNS.openLogin) window.ACNS.openLogin(); return; }
+                        if (x.data && x.data.error) { alert(x.data.error); return; }
+                        map.liked = Boolean(x.data.liked); map.likes = x.data.likes || 0; refreshMapEngagement(map);
+                    }).catch(function () {});
+            }
+            function loadMapEngagement(map) {
+                if (!map.local) return;
+                var num = String(map.id).replace(/^local-/, '');
+                var token = localStorage.getItem('xc_token') || localStorage.getItem('acns_token') || '';
+                var headers = { 'X-Client-Mode': 'native', 'Content-Type': 'application/json' };
+                if (token) headers.Authorization = 'Bearer ' + token;
+                fetch(acnsDataBase() + '/api/posts/' + num + '/view', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Client-Mode': 'native' }, body: '{}' })
+                    .then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+                        if (d) { map.views = d.views || 0; map.plays = d.plays || 0; map.likes = d.likes !== undefined ? d.likes : map.likes; refreshMapEngagement(map); }
+                    }).catch(function () {});
+                if (token) fetch(acnsDataBase() + '/api/posts/' + num, { headers: headers }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+                    if (d && d.post) { map.liked = Boolean(d.post.liked); map.likes = d.post.likes || 0; map.views = d.post.views || 0; refreshMapEngagement(map); }
+                }).catch(function () {});
+            }
+
             function renderMapCard(map) {
                 var coverHtml = (map.cover && map.cover.trim().startsWith('http')) ?
                     '<img class="cover" src="' + map.cover.trim() + '" alt="' + map.title + '" loading="lazy" onerror="this.style.display=\'none\'">' :
@@ -1605,7 +1647,9 @@
                 html += '<div class="meta-row">' + authorHtml + '<span class="minid">迷你号 ' + finalMinid + '</span></div>';
                 html += '<div class="desc-box">' + map.desc + '</div>';
                 html += '<div class="action-row"><button class="btn-detail" data-id="' + map.id +
-                    '"><i class="fas fa-info-circle"></i> 详情</button></div>';
+                    '"><i class="fas fa-info-circle"></i> 详情</button>';
+                if (map.local) html += '<div class="map-engagement" data-map-id="' + map.id + '" style="display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-top:7px;">' + mapEngagementHtml(map) + '</div>';
+                html += '</div>';
                 html += '</div></div>';
                 return html;
             }
@@ -1732,7 +1776,9 @@
                 extraHtml += '<div class="extra-item"><strong>类型</strong> ' + map.type + '</div>';
                 extraHtml += '<div class="extra-item"><strong>状态</strong> <span class="badge">' + (map.tag || '未知') +
                     '</span></div>';
+                if (map.local) extraHtml += '<div class="map-engagement" data-map-id="' + map.id + '" style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;">' + mapEngagementHtml(map) + '</div>';
                 detailExtra.innerHTML = extraHtml;
+                if (map.local) loadMapEngagement(map);
 
                 detailAnnounce.textContent = '📢 ' + (map.announcement || '暂无公告');
 
@@ -1947,7 +1993,11 @@
                             raw: { number: 'local-' + p.id, title: p.title, body: p.content || '', user: { login: p.author } },
                             isFeatured: false,
                             local: true,
-                            link: p.link || ''
+                            link: p.link || '',
+                            likes: p.likes || 0,
+                            views: p.views || 0,
+                            plays: p.plays || 0,
+                            liked: Boolean(p.liked)
                         };
                     }
 
@@ -1993,6 +2043,15 @@
                     previewCount.textContent = '0';
                 });
             }
+
+            document.addEventListener('click', function (e) {
+                var btn = e.target && e.target.closest ? e.target.closest('.map-like-btn') : null;
+                if (!btn) return;
+                e.preventDefault();
+                var id = btn.dataset.mapId;
+                var map = allMaps.find(function (m) { return String(m.id) === String(id); });
+                if (map) toggleMapLike(map);
+            });
 
             loadData();
 
