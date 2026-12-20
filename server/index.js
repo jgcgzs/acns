@@ -116,6 +116,23 @@ for (const member of members) {
 }
 const memberByName = new Map(members.map((m) => [m.name, m]));
 
+function memberIdInUse(id, exceptName) {
+  const value = String(id || '').trim();
+  return Boolean(value) && members.some((m) => m.name !== exceptName && String(m.id || '').trim() === value);
+}
+
+function normalizeMemberAvatar(req, input) {
+  const value = String(input || '').trim();
+  if (!value) return '';
+  if (/^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(value)) {
+    const saved = saveCover(value);
+    return absoluteUploads(req, saved);
+  }
+  if (value.startsWith('/uploads/')) return absoluteUploads(req, value);
+  if (/^\d{5,12}$/.test(value) || /^https?:\/\//i.test(value)) return value.slice(0, 1000);
+  throw new Error('头像仅支持 QQ 号、图片链接或上传图片');
+}
+
 function seedWhitelist() {
   if (Object.keys(db.whitelist).length) return;
   const officers = members.filter((m) => m.qq && /(室长|副室长|管理组|官网负责人|管理层)/.test(String(m.role || '')));
@@ -1087,6 +1104,39 @@ app.post('/api/me/profile', requireUser, (req, res) => {
   res.json({ ok: true, user: publicMe, message: '个人资料已保存' });
 });
 
+/* 绑定成员可维护自己的档案；编号、姓名、QQ、邮箱仍由管理员统一维护 */
+app.post('/api/me/member', requireUser, (req, res) => {
+  const member = req.member;
+  if (!member) return safeJson(res, 403, { error: '当前账号尚未绑定成员档案，请联系管理员绑定 QQ 或邮箱' });
+  const body = req.body || {};
+  const role = body.role !== undefined ? String(body.role).trim().slice(0, 40) : member.role || '';
+  const groups = body.groups !== undefined
+    ? (Array.isArray(body.groups) ? body.groups : String(body.groups).split(/[,，、\s]+/)).map((g) => String(g).trim()).filter(Boolean).slice(0, 20)
+    : (member.groups || []);
+  const minid = body.minid !== undefined ? String(body.minid).trim().slice(0, 80) : member.minid || '';
+  const joinDate = body.joinDate !== undefined ? String(body.joinDate).trim().slice(0, 20) : member.joinDate || '';
+  const bio = body.bio !== undefined ? String(body.bio).trim().slice(0, 500) : member.bio || '';
+  let avatar = member.avatar || '';
+  if (body.avatar !== undefined) {
+    try { avatar = normalizeMemberAvatar(req, body.avatar); }
+    catch (err) { return safeJson(res, 400, { error: err.message }); }
+  }
+  member.role = role;
+  member.groups = groups;
+  member.minid = minid;
+  member.joinDate = joinDate;
+  member.bio = bio;
+  member.avatar = avatar;
+  db.memberOverrides[member.name] = {
+    role: member.role, groups: member.groups, qq: member.qq, email: member.email,
+    id: member.id, minid: member.minid, joinDate: member.joinDate, avatar: member.avatar, bio: member.bio,
+  };
+  syncMemberIssue(member);
+  saveDb();
+  persistMembers();
+  res.json({ ok: true, member: publicMember(member), message: '成员档案已保存' });
+});
+
 app.post('/api/me/notifications/read', requireUser, (req, res) => {
   const email = String(req.user.email || '').toLowerCase();
   let changed = 0;
@@ -1561,6 +1611,7 @@ function updateMember(req, res, name) {
   if (body.id !== undefined) {
     const id = String(body.id).trim();
     if (id && !/^\d{10,12}$/.test(id)) return safeJson(res, 400, { error: '成员编号应为 10-12 位数字' });
+    if (id && memberIdInUse(id, member.name)) return safeJson(res, 409, { error: '成员编号已被其他成员使用' });
     member.id = id;
   }
   if (body.qq !== undefined) {
@@ -1587,7 +1638,10 @@ function updateMember(req, res, name) {
   }
   if (body.minid !== undefined) member.minid = String(body.minid).trim().slice(0, 80);
   if (body.joinDate !== undefined) member.joinDate = String(body.joinDate).trim().slice(0, 20);
-  if (body.avatar !== undefined) member.avatar = String(body.avatar).trim().slice(0, 1000);
+  if (body.avatar !== undefined) {
+    try { member.avatar = normalizeMemberAvatar(req, body.avatar); }
+    catch (err) { return safeJson(res, 400, { error: err.message }); }
+  }
   if (body.bio !== undefined) member.bio = String(body.bio).trim().slice(0, 500);
 
   db.memberOverrides[member.name] = {
@@ -1620,6 +1674,62 @@ app.post('/api/review/members/:name', requireAdmin, (req, res) => {
 
 app.post('/api/review/member', requireAdmin, (req, res) => {
   updateMember(req, res, String(req.body?.name || ''));
+});
+
+app.post('/api/review/members', requireAdmin, (req, res) => {
+  const body = req.body || {};
+  const name = String(body.name || '').trim();
+  if (!name || name.length > 30 || /[-\n\r]/.test(name)) return safeJson(res, 400, { error: '姓名需为 1-30 个字，且不能包含短横线或换行' });
+  if (memberByName.has(name)) return safeJson(res, 409, { error: '已存在同名成员，请直接在成员列表编辑' });
+  const qq = String(body.qq || '').trim();
+  if (!/^\d{5,12}$/.test(qq)) return safeJson(res, 400, { error: '绑定 QQ 号应为 5-12 位数字' });
+  if (db.bindings[qq] && db.bindings[qq] !== name) return safeJson(res, 409, { error: '该 QQ 已绑定其他成员' });
+  const id = String(body.id || '').trim();
+  if (!/^\d{10,12}$/.test(id)) return safeJson(res, 400, { error: '成员编号应为 10-12 位数字，由管理员统一分配' });
+  if (memberIdInUse(id, '')) return safeJson(res, 409, { error: '成员编号已被其他成员使用' });
+  const email = String(body.email || '').trim().toLowerCase() || `${qq}@qq.com`;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return safeJson(res, 400, { error: '邮箱格式不正确' });
+  if (members.some((m) => String(m.email || '').toLowerCase() === email && m.email)) return safeJson(res, 409, { error: '该绑定邮箱已被其他成员使用' });
+  const role = String(body.role || '成员').trim().slice(0, 40) || '成员';
+  const groups = (Array.isArray(body.groups) ? body.groups : String(body.groups || '').split(/[,，、\s]+/))
+    .map((g) => String(g).trim()).filter(Boolean).slice(0, 20);
+  const joinDate = String(body.joinDate || '').trim().slice(0, 20) || new Date().toISOString().slice(0, 10);
+  let avatar = '';
+  try { avatar = normalizeMemberAvatar(req, body.avatar || ''); }
+  catch (err) { return safeJson(res, 400, { error: err.message }); }
+  const member = {
+    name,
+    role,
+    groups,
+    qq,
+    minid: String(body.minid || '').trim().slice(0, 80),
+    id,
+    joinDate,
+    avatar,
+    bio: String(body.bio || '').trim().slice(0, 500),
+    number: members.reduce((max, m) => Math.max(max, Number(m.number) || 0), 0) + 1,
+    email,
+  };
+  members.push(member);
+  memberByName.set(name, member);
+  db.bindings[qq] = name;
+  db.emailBindings[email] = name;
+  db.memberOverrides[name] = {
+    role: member.role, groups: member.groups, qq: member.qq, email: member.email, id: member.id,
+    minid: member.minid, joinDate: member.joinDate, avatar: member.avatar, bio: member.bio,
+  };
+  syncMemberIssue(member);
+  // 已注册的 QQ 邮箱/绑定邮箱账号立即升级为成员
+  for (const user of Object.values(db.users)) {
+    const em = String(user.email || '').toLowerCase();
+    if (em === email || (user.qq && String(user.qq) === qq)) {
+      user.memberName = name;
+      user.role = 'member';
+    }
+  }
+  saveDb();
+  persistMembers();
+  res.status(201).json({ ok: true, member: publicAdminMember(member), message: '成员已添加，成员 QQ 登录后即可绑定并编辑个人档案' });
 });
 
 /* ---------------- 内容管理 ---------------- */

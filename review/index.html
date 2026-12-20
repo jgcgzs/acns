@@ -176,6 +176,7 @@
       <div class="toolbar">
         <input id="memberSearch" placeholder="按成员编号、姓名、QQ 检索">
         <button class="btn" id="memberSearchBtn">检索</button>
+        <button class="btn dark" id="memberAddBtn">＋ 添加成员</button>
       </div>
       <div class="list" id="memberList"></div>
     </div>
@@ -447,6 +448,7 @@
         }).catch(handleErr);
       }
       $('memberSearchBtn').addEventListener('click', loadMembers);
+      $('memberAddBtn').addEventListener('click', function () { openMemberEditor(''); });
 
       /* ---------------- 用户 ---------------- */
       function loadUsers() {
@@ -549,20 +551,23 @@
       $('editorModal').addEventListener('click', function (e) { if (e.target === $('editorModal')) closeModal(); });
 
       function openMemberEditor(name) {
-        var m = allMembers.find(function (x) { return x.name === name; });
+        var isNew = !name;
+        var m = isNew ? { name: '', id: '', qq: '', email: '', role: '', groups: [], minid: '', joinDate: '', avatar: '', bio: '' } : allMembers.find(function (x) { return x.name === name; });
         if (!m) { toast('成员不存在'); return; }
         openModal([
-          '<h3>编辑成员档案</h3><div class="sub">' + esc(m.name) + ' · 修改编号、QQ、职位、组别等，保存后成员档案立即更新。</div>',
-          '<div class="grid2"><div class="field"><label>成员编号</label><input id="emId" value="' + esc(m.id || '') + '"></div><div class="field"><label>绑定 QQ</label><input id="emQQ" value="' + esc(m.qq || '') + '"></div>',
+          '<h3>' + (isNew ? '添加成员' : '编辑成员档案') + '</h3><div class="sub">' + (isNew ? '输入字段与成员档案模板一致：姓名 / 职位 / 组别 / 编号 / 绑定 QQ / 绑定邮箱 / 迷你号 / 入室时间 / 头像 / 简介。' : esc(m.name) + ' · 修改编号、QQ、职位、组别等，保存后成员档案立即更新。') + '</div>',
+          '<div class="grid2"><div class="field"><label>姓名</label>' + (isNew ? '<input id="emName" placeholder="成员姓名">' : '<input id="emName" value="' + esc(m.name) + '" disabled>') + '</div><div class="field"><label>成员编号（仅管理员可修改）</label><input id="emId" value="' + esc(m.id || '') + '" placeholder="10-12 位数字"></div>',
+          '<div class="field"><label>绑定 QQ（必填）</label><input id="emQQ" value="' + esc(m.qq || '') + '" placeholder="5-12 位 QQ 号"></div>',
           '<div class="field"><label>绑定邮箱</label><input id="emEmail" value="' + esc(m.email || '') + '" placeholder="name@example.com"></div><div class="field"><label>职位</label><input id="emRole" value="' + esc(m.role || '') + '"></div>',
           '<div class="field"><label>组别（逗号分隔）</label><input id="emGroups" value="' + esc((m.groups || []).join('，')) + '"></div><div class="field"><label>迷你号</label><input id="emMinid" value="' + esc(m.minid || '') + '"></div>',
           '<div class="field"><label>入室时间</label><input id="emJoin" value="' + esc(m.joinDate || '') + '"></div><div class="field"><label>头像链接或 QQ 号</label><input id="emAvatar" value="' + esc(m.avatar || '') + '"></div></div>',
           '<div class="field"><label>简介</label><textarea id="emBio">' + esc(m.bio || '') + '</textarea></div>',
-          '<button class="btn dark" id="emSave">保存成员档案</button><div class="hint" id="emMsg" style="margin-top:8px;"></div>'
+          '<button class="btn dark" id="emSave">' + (isNew ? '添加成员' : '保存成员档案') + '</button><div class="hint" id="emMsg" style="margin-top:8px;"></div>'
         ].join(''));
         $('emSave').addEventListener('click', function () {
-          api('/api/review/member', { method: 'POST', body: JSON.stringify({ name: m.name, id: $('emId').value, qq: $('emQQ').value, email: $('emEmail').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
-            .then(function () { toast('成员档案已保存'); closeModal(); loadAll(); }).catch(function (err) { $('emMsg').textContent = err.message; });
+          var btn = $('emSave'); btn.disabled = true; $('emMsg').textContent = '';
+          api(isNew ? '/api/review/members' : '/api/review/member', { method: 'POST', body: JSON.stringify({ name: isNew ? $('emName').value.trim() : m.name, id: $('emId').value, qq: $('emQQ').value, email: $('emEmail').value, role: $('emRole').value, groups: $('emGroups').value, minid: $('emMinid').value, joinDate: $('emJoin').value, avatar: $('emAvatar').value, bio: $('emBio').value }) })
+            .then(function () { toast(isNew ? '成员已添加' : '成员档案已保存'); closeModal(); loadAll(); }).catch(function (err) { $('emMsg').textContent = err.message; btn.disabled = false; });
         });
       }
 

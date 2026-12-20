@@ -279,7 +279,18 @@
       '<div><div class="ct-form-grid"><div class="ct-field"><label>昵称</label><input id="pfName" maxlength="30" value="' + esc(pf.name || displayName()) + '"><span class="hint">1-30 个字，展示在个人主页。</span></div><div class="ct-field"><label>个性签名</label><input id="pfTagline" maxlength="60" value="' + esc(pf.tagline || '') + '" placeholder="例如：热爱创作，认真造梦"></div></div>' +
       '<div class="ct-field"><label>头像</label><div class="ct-avatar-actions"><input id="pfAvatar" type="url" placeholder="图片链接（可留空）" value="' + esc(/^data:/.test(pf.avatar || '') ? '' : (pf.avatar || '')) + '" style="flex:1;min-width:200px;"><label class="ct-btn sm">选择图片<input id="pfFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" style="display:none;"></label><button class="ct-btn sm" id="pfAvatarClear" type="button">清除头像</button></div><span class="hint">支持图片链接或上传图片，图片不超过 3MB。</span></div>' +
       '<div class="ct-field"><label>个人简介</label><textarea id="pfBio" maxlength="200" placeholder="介绍一下你自己、你的创作方向或想说的话">' + esc(pf.bio || '') + '</textarea><span class="hint"><span id="pfBioCount">' + (pf.bio || '').length + '</span>/200</span></div>' +
-      '<button class="ct-btn primary" id="pfSave">保存个人资料</button><div class="ct-msg" id="pfMsg"></div></div></div></div>';
+      '<button class="ct-btn primary" id="pfSave">保存个人资料</button><div class="ct-msg" id="pfMsg"></div></div></div></div>' + memberArchiveHtml();
+  }
+  function memberArchiveHtml() {
+    var m = state.me.member;
+    if (!m) return '<div class="ct-card" style="margin-top:16px;"><div class="ct-section-title"><h2>成员档案</h2></div><div class="ct-empty"><b>当前账号尚未绑定成员档案</b>请管理员在后台的「添加成员」或用户管理中绑定 QQ / 邮箱后，再回到这里编辑成员信息。</div></div>';
+    return '<div class="ct-card" style="margin-top:16px;"><div class="ct-section-title"><h2>成员档案信息</h2><span class="ct-view-all">成员可维护个人信息；编号仅管理员可修改</span></div>' +
+      '<div class="ct-form-grid"><div class="ct-field"><label>姓名</label><input value="' + esc(m.name) + '" disabled></div><div class="ct-field"><label>成员编号（统一分配，成员只读）</label><input value="' + esc(m.id || '') + '" disabled><span class="hint">编号由管理员统一分配，如需变更请联系管理员。</span></div></div>' +
+      '<div class="ct-form-grid"><div class="ct-field"><label>绑定 QQ</label><input value="' + esc(m.qqMasked || '') + '" disabled></div><div class="ct-field"><label>职位</label><input id="mfRole" maxlength="40" value="' + esc(m.role || '') + '" placeholder="例如：建筑组成员"></div>' +
+      '<div class="ct-field"><label>组别（逗号分隔）</label><input id="mfGroups" value="' + esc((m.groups || []).join('，')) + '" placeholder="建筑组，玩法组"></div><div class="ct-field"><label>迷你号</label><input id="mfMinid" maxlength="80" value="' + esc(m.minid || '') + '"></div>' +
+      '<div class="ct-field"><label>入室时间</label><input id="mfJoin" maxlength="20" value="' + esc(m.joinDate || '') + '" placeholder="2026-10-01"></div><div class="ct-field"><label>成员头像（QQ 号或图片链接）</label><input id="mfAvatar" value="' + esc(m.avatar || '') + '"></div></div>' +
+      '<div class="ct-field"><label>成员简介</label><textarea id="mfBio" maxlength="500" placeholder="介绍你的创作方向和成员经历">' + esc(m.bio || '') + '</textarea></div>' +
+      '<button class="ct-btn primary" id="mfSave">保存成员档案</button><div class="ct-msg" id="mfMsg"></div></div>';
   }
   function noticesHtml() {
     var list = state.me.notifications || [];
@@ -316,6 +327,17 @@
     });
     var clear = $('pfAvatarClear'); if (clear) clear.addEventListener('click', function () { state.avatarData = ''; $('pfAvatar').value = ''; toast('头像已清除，保存后生效'); });
     var save = $('pfSave'); if (save) save.addEventListener('click', saveProfile);
+    var mfSave = $('mfSave'); if (mfSave) mfSave.addEventListener('click', saveMemberProfile);
+  }
+  function saveMemberProfile() {
+    var btn = $('mfSave'); btn.disabled = true; $('mfMsg').textContent = '';
+    var payload = {
+      role: $('mfRole').value.trim(), groups: $('mfGroups').value, minid: $('mfMinid').value.trim(),
+      joinDate: $('mfJoin').value.trim(), avatar: $('mfAvatar').value.trim(), bio: $('mfBio').value.trim()
+    };
+    api('/api/me/member', { method: 'POST', body: JSON.stringify(payload) }).then(function () {
+      toast('成员档案已保存'); loadMe();
+    }).catch(function (err) { $('mfMsg').textContent = err.message || '保存失败'; btn.disabled = false; });
   }
   function saveProfile() {
     var btn = $('pfSave'); btn.disabled = true; $('pfMsg').textContent = '';
