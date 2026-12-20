@@ -343,6 +343,8 @@
     var title = document.title.replace(/\s*·\s*国家公祭日版/g, '');
     if (MEMORIAL) {
       if (!/国家公祭日版/.test(title)) title += ' · 国家公祭日版';
+    } else if (document.body && document.body.classList.contains('macau-theme')) {
+      title = '热烈庆祝澳门回归祖国27周年 · 极光创工作室';
     } else if (/\/blog\/post\//.test(path)) {
       title = title.replace(/\s*·\s*国家公祭日版/g, '');
     } else if (/\/blog\//.test(path)) {
