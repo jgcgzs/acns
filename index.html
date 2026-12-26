@@ -1320,8 +1320,8 @@
             border-radius: 50%; background: #2fa36b; border: 2px solid #fff;
         }
         #acnsAiPanel {
-            position: fixed; right: 22px; bottom: 92px; width: 360px;
-            max-width: calc(100vw - 28px); height: 520px; max-height: calc(100vh - 130px);
+            position: fixed; right: 22px; bottom: 92px; width: 390px;
+            max-width: calc(100vw - 28px); height: 580px; max-height: calc(100dvh - 130px);
             background: #fff; border: 1px solid var(--border-light); border-radius: 20px;
             box-shadow: 0 24px 60px rgba(20, 50, 90, 0.25); z-index: 9998;
             display: none; flex-direction: column; overflow: hidden;
@@ -1340,14 +1340,14 @@
         .acns-ai-head .status { font-size: 11px; color: #2fa36b; margin-top: 1px; }
         .acns-ai-close { border: none; background: transparent; color: var(--text-muted); font-size: 18px; cursor: pointer; padding: 4px 8px; border-radius: 8px; }
         .acns-ai-close:hover { background: rgba(26,127,196,.08); color: var(--blue-primary); }
-        .acns-ai-body { flex: 1; overflow-y: auto; padding: 14px; background: #f5f9fe; display: flex; flex-direction: column; gap: 10px; }
-        .acns-msg { display: flex; gap: 8px; max-width: 92%; animation: acnsMsgIn .3s var(--apple-curve) both; }
-        .acns-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+        .acns-ai-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px; background: #f5f9fe; display: flex; flex-direction: column; gap: 10px; }
+        .acns-ai-msg { display: flex; gap: 8px; max-width: 92%; animation: acnsMsgIn .3s var(--apple-curve) both; flex: 0 0 auto; }
+        .acns-ai-msg.user { align-self: flex-end; flex-direction: row-reverse; }
         @keyframes acnsMsgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
-        .acns-msg .av { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; background: #eaf5fd; }
-        .acns-msg .av img { width: 100%; height: 100%; object-fit: cover; }
-        .acns-msg .bubble { padding: 9px 12px; border-radius: 13px; font-size: 13px; line-height: 1.7; background: #fff; border: 1px solid var(--border-light); color: var(--text-dark); word-break: break-word; }
-        .acns-msg.user .bubble { background: var(--blue-primary); border-color: var(--blue-primary); color: #fff; }
+        .acns-ai-msg .av { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; flex: 0 0 auto; background: #eaf5fd; }
+        .acns-ai-msg .av img { width: 100%; height: 100%; object-fit: cover; }
+        .acns-ai-msg .bubble { padding: 9px 12px; border-radius: 13px; font-size: 13px; line-height: 1.7; background: #fff; border: 1px solid var(--border-light); color: var(--text-dark); word-break: break-word; }
+        .acns-ai-msg.user .bubble { background: var(--blue-primary); border-color: var(--blue-primary); color: #fff; }
         .acns-ai-typing { display: none; align-items: center; gap: 7px; padding: 4px 14px 10px; background: #f5f9fe; color: var(--text-muted); font-size: 12px; }
         .acns-ai-typing.on { display: flex; }
         .acns-dots i { display: inline-block; width: 5px; height: 5px; margin-right: 3px; border-radius: 50%; background: var(--blue-primary); animation: acnsDot 1.1s infinite ease-in-out; }
@@ -1359,8 +1359,14 @@
         .acns-ai-input input:focus { border-color: var(--blue-primary); }
         .acns-ai-input button { width: 44px; height: 40px; border: none; border-radius: 12px; background: var(--blue-primary); color: #fff; font-size: 16px; cursor: pointer; }
         .acns-ai-input button:disabled { opacity: .5; }
+        .acns-ai-quick { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 0; background: #f5f9fe; border-bottom: 1px solid rgba(210, 226, 239, .65); flex: 0 0 auto; scrollbar-width: none; }
+        .acns-ai-quick::-webkit-scrollbar { display: none; }
+        .acns-ai-quick button { flex: 0 0 auto; border: 1px solid #d7e6f2; background: #fff; color: #44708f; border-radius: 999px; padding: 4px 10px; font-size: 11px; cursor: pointer; white-space: nowrap; }
+        .acns-ai-quick button:hover { border-color: var(--blue-primary); color: var(--blue-primary); background: #f7fbff; }
+        .acns-ai-head .acns-ai-clear { border: 0; background: transparent; color: #7d93a5; font-size: 11px; cursor: pointer; padding: 4px 5px; border-radius: 7px; }
+        .acns-ai-head .acns-ai-clear:hover { background: rgba(26,127,196,.08); color: var(--blue-primary); }
         @media (max-width: 520px) {
-            #acnsAiPanel { right: 8px; left: 8px; bottom: 84px; width: auto; height: 68vh; border-radius: 18px; }
+            #acnsAiPanel { right: 8px; left: 8px; bottom: 84px; width: auto; height: 70dvh; border-radius: 18px; }
             #acnsAiBtn { right: 14px; bottom: 14px; }
         }
 
@@ -2654,7 +2660,16 @@
             <div class="name">极光创小猫娘</div>
             <div class="status">在线 · 工作室看板娘</div>
         </div>
+        <button class="acns-ai-clear" id="acnsAiClear" type="button" title="清空对话">清空</button>
         <button class="acns-ai-close" id="acnsAiClose" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div class="acns-ai-quick" id="acnsAiQuick" aria-label="快捷提问">
+        <button type="button" data-q="介绍一下极光创工作室">工作室介绍</button>
+        <button type="button" data-q="成员名单">成员</button>
+        <button type="button" data-q="地图">地图</button>
+        <button type="button" data-q="博客文章">文章</button>
+        <button type="button" data-q="联系方式">联系方式</button>
+        <button type="button" data-q="小猫娘能做什么">帮助</button>
     </div>
     <div class="acns-ai-body" id="acnsAiBody"></div>
     <div class="acns-ai-typing" id="acnsAiTyping">
@@ -2743,7 +2758,11 @@
                 .then(function (r) { return r.ok ? r.json() : []; })
                 .catch(function () { return []; });
         }
-        loading = Promise.all([get('member'), get('map'), get('blog')]).then(function (res) {
+        var localPostsReq = fetch(window.ACNS_DATA.apiBase + '/api/posts?limit=100')
+            .then(function (r) { return r.ok ? r.json() : { posts: [] }; })
+            .catch(function () { return { posts: [] }; });
+        loading = Promise.all([get('member'), get('map'), get('blog'), localPostsReq]).then(function (res) {
+            var localPosts = (res[3] && res[3].posts) || [];
             catalog.members = (res[0] || []).map(function (it) {
                 var tr = (it.title || '').split('-');
                 var body = it.body || '';
@@ -2752,11 +2771,13 @@
                     role: (tr.slice(1).join('-') || '').trim(),
                     avatar: avatarUrlOf(field(body, '头像')),
                     minid: field(body, '迷你号'),
-                    groups: field(body, '组别')
+                    groups: field(body, '组别'),
+                    id: field(body, '编号'),
+                    bio: field(body, '简介')
                 };
             }).filter(function (m) { return m.name; });
 
-            catalog.maps = (res[1] || []).map(function (it) {
+            var legacyMaps = (res[1] || []).map(function (it) {
                 var body = it.body || '';
                 var title = (it.title || '').replace(/^\[[^\]]+\]\s*/, '');
                 return {
@@ -2769,7 +2790,7 @@
                 };
             });
 
-            catalog.posts = (res[2] || []).map(function (it) {
+            var legacyPosts = (res[2] || []).map(function (it) {
                 var body = it.body || '';
                 var title = (it.title || '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
                 return {
@@ -2780,6 +2801,26 @@
                     date: dateFrom(it.title) || dateFrom(body)
                 };
             });
+            function dateOf(ts) {
+                var d = new Date(ts || Date.now());
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            var localMaps = localPosts.filter(function (p) { return p.kind === 'map'; }).map(function (p) {
+                return {
+                    id: 'local-' + p.id, title: p.title || '未命名地图', author: p.author || '成员',
+                    cover: p.cover || '', tag: (p.meta && p.meta.mapStatus) || '', date: dateOf(p.createdAt),
+                    likes: p.likes || 0, views: p.views || 0, local: true
+                };
+            });
+            var localDynamics = localPosts.filter(function (p) { return p.kind !== 'map'; }).map(function (p) {
+                return {
+                    id: 'local-' + p.id, title: p.title || '未命名文章', category: p.category || '工作室动态',
+                    cover: p.cover || '', date: dateOf(p.createdAt), likes: p.likes || 0,
+                    views: p.views || 0, plays: p.plays || 0, kind: p.kind, local: true
+                };
+            });
+            catalog.maps = localMaps.concat(legacyMaps);
+            catalog.posts = localDynamics.concat(legacyPosts);
             catalog.loaded = true;
             return catalog;
         });
@@ -2823,7 +2864,7 @@
         return '<div class="acns-card" data-map="' + m.id + '">' +
             '<div class="thumb">' + cover + '</div>' +
             '<div class="info"><div class="t">' + esc(m.title) + '</div>' +
-            '<div class="s">' + esc((m.tag ? m.tag + ' · ' : '') + (m.author || '') + ' · ' + (m.date || '')) + '</div></div>' +
+            '<div class="s">' + esc((m.tag ? m.tag + ' · ' : '') + (m.author || '') + ' · ' + (m.date || '')) + (m.local ? ' · 赞 ' + (m.likes || 0) + ' · 浏览 ' + (m.views || 0) : '') + '</div></div>' +
             '<span class="go">›</span></div>';
     }
     function cardPost(p) {
@@ -2831,7 +2872,7 @@
         return '<div class="acns-card" data-post="' + p.id + '">' +
             '<div class="thumb">' + cover + '</div>' +
             '<div class="info"><div class="t">' + esc(p.title) + '</div>' +
-            '<div class="s">' + esc((p.category || '文章') + ' · ' + (p.date || '')) + '</div></div>' +
+            '<div class="s">' + esc((p.category || '文章') + ' · ' + (p.date || '')) + (p.local ? ' · 赞 ' + (p.likes || 0) + ' · 浏览 ' + (p.views || 0) : '') + '</div></div>' +
             '<span class="go">›</span></div>';
     }
 
@@ -2888,6 +2929,104 @@
         return out;
     }
 
+    function normText(value) {
+        return String(value || '').toLowerCase().replace(/[\s，。！？、,.!?:：；;"'“”‘’（）()\[\]【】]/g, '');
+    }
+
+    function localChat(query) {
+        if (!catalog.loaded) return null;
+        var q = normText(query);
+        if (!q) return null;
+        var cards = [];
+        var lines = [];
+        var added = {};
+        function addCard(type, item) {
+            var key = type + ':' + (item.name || item.id || item.title);
+            if (added[key] || cards.length >= 5) return;
+            added[key] = true;
+            cards.push(type === 'member' ? cardMember(item) : type === 'map' ? cardMap(item) : cardPost(item));
+        }
+
+        if (/^(帮助|help|功能|怎么用|你能做什么|你可以做什么|小猫娘能做什么)$/.test(q)) {
+            return {
+                text: '我可以帮你检索极光创工作室的成员、地图和博客文章，也可以回答工作室介绍、联系方式、下载 App 和加入方式。\n试试问我：「成员名单」「地图」「博客文章」「浅听雨醉江南」「介绍一下工作室」。',
+                cards: []
+            };
+        }
+
+        // 直接命中具体成员 / 地图 / 文章
+        var hitMembers = catalog.members.filter(function (m) { return m.name && m.name.length >= 2 && q.indexOf(normText(m.name)) > -1; });
+        var hitMaps = catalog.maps.filter(function (m) { return m.title && normText(m.title).length >= 2 && q.indexOf(normText(m.title)) > -1; });
+        var hitPosts = catalog.posts.filter(function (p) { return p.title && normText(p.title).length >= 3 && q.indexOf(normText(p.title)) > -1; });
+        hitMembers.forEach(function (m) {
+            addCard('member', m);
+            lines.push('成员「' + m.name + '」：' + (m.role || m.groups || '工作室成员') + (m.minid ? ' · 迷你号 ' + m.minid : ''));
+        });
+        hitMaps.forEach(function (m) {
+            addCard('map', m);
+            lines.push('地图《' + m.title + '》：' + (m.author || '成员') + (m.tag ? ' · ' + m.tag : '') + (m.date ? ' · ' + m.date : ''));
+        });
+        hitPosts.forEach(function (p) {
+            addCard('post', p);
+            lines.push('文章《' + p.title + '》：' + (p.category || '文章') + (p.date ? ' · ' + p.date : '') + (p.local ? ' · 赞 ' + (p.likes || 0) + ' · 浏览 ' + (p.views || 0) : ''));
+        });
+        if (lines.length) return { text: '找到啦，为你检索到：\n' + lines.join('\n'), cards: cards };
+
+        var wantsMembers = /成员|团队|人员|名单|有谁|谁在/.test(q);
+        var wantsMaps = /地图|作品/.test(q);
+        var wantsPosts = /文章|博客|动态|帖子|新闻/.test(q);
+
+        if (wantsMembers) {
+            var pool = catalog.members.slice();
+            var groupWord = q.replace(/成员|名单|有哪些|哪些|是谁|团队|人员|有谁|介绍|一下|的|请|列出|全部|所有|工作室/g, '').trim();
+            if (groupWord.length >= 2) {
+                var filtered = pool.filter(function (m) { return normText((m.groups || '') + ' ' + (m.role || '')).indexOf(groupWord) > -1; });
+                if (filtered.length) pool = filtered;
+            }
+            if (pool.length) {
+                pool.slice(0, 5).forEach(function (m) { addCard('member', m); });
+                lines.push('当前共收录 ' + pool.length + ' 位成员' + (pool.length > 5 ? '，先为你展示前 5 位' : '') + '。点击卡片可查看成员档案。');
+                return { text: lines.join('\n'), cards: cards };
+            }
+        }
+        if (wantsMaps) {
+            if (catalog.maps.length) {
+                catalog.maps.slice(0, 5).forEach(function (m) { addCard('map', m); });
+                lines.push('当前共收录 ' + catalog.maps.length + ' 张地图' + (catalog.maps.length > 5 ? '，先为你展示前 5 张' : '') + '。');
+                return { text: lines.join('\n'), cards: cards };
+            }
+            return { text: '暂时没有可以展示的地图记录。', cards: [] };
+        }
+        if (wantsPosts) {
+            if (catalog.posts.length) {
+                catalog.posts.slice(0, 5).forEach(function (p) { addCard('post', p); });
+                lines.push('当前共收录 ' + catalog.posts.length + ' 篇文章/动态' + (catalog.posts.length > 5 ? '，先为你展示前 5 篇' : '') + '。');
+                return { text: lines.join('\n'), cards: cards };
+            }
+            return { text: '暂时没有可以展示的文章记录。', cards: [] };
+        }
+
+        if (/小猫娘|你是谁|你叫什么/.test(q)) {
+            return { text: '喵～我是极光创小猫娘，极光创工作室的看板娘和官网助手。可以让我帮你查成员、地图、文章，也可以问工作室介绍和联系方式。', cards: [] };
+        }
+        if (/联系|qq|群号|加群|招新|加入|怎么加入|应聘/.test(q)) {
+            return {
+                text: '极光创工作室联系方式：\nQQ：3371308397\n主群：816939807\n中政区：1033753144\n天华省制作组：1080942993\n游戏内：1038208325\n\n欢迎热爱《迷你世界》地图创作的小伙伴加入我们～',
+                cards: []
+            };
+        }
+        if (/下载|app|客户端|安装/.test(q)) {
+            return { text: '官网首页有「下载 App」入口，提供 Windows 和 Android 版本；也可以点首页上方导航里的「下载 App」查看安装说明。', cards: [] };
+        }
+        if (/工作室|极光创|acns|介绍|历史|理念|成立|关于/.test(q)) {
+            return {
+                text: '极光创工作室（Aurora Creation Studio，简称 ACNS）成立于 2021 年 1 月 24 日，前身是「迷创工作室」，2023 年 6 月更名。\n理念：仔细认真打造每一张地图。\n目前收录：成员 ' + catalog.members.length + ' 位、地图 ' + catalog.maps.length + ' 张、文章 ' + catalog.posts.length + ' 篇。\n可以继续问我「成员名单」「地图」「博客文章」「联系方式」。',
+                cards: []
+            };
+        }
+        return null;
+    }
+
     var history = [];
     try { history = JSON.parse(localStorage.getItem(HIS_KEY) || '[]') || []; } catch (e) { history = []; }
 
@@ -2922,7 +3061,7 @@
 
     function bubble(role, text, cards) {
         var el = document.createElement('div');
-        el.className = 'acns-msg ' + (role === 'user' ? 'user' : 'ai');
+        el.className = 'acns-ai-msg ' + (role === 'user' ? 'user' : 'ai');
         var html = '<div class="av"><img src="' + AVATAR + '" alt=""></div><div class="bubble">' + fmt(text || '');
         if (cards && cards.length) html += '<div class="acns-cards">' + cards.join('') + '</div>';
         html += '</div>';
@@ -2934,7 +3073,7 @@
 
     function renderAll() {
         body.innerHTML = '';
-        bubble('assistant', '喵～我是极光创小猫娘，工作室的看板娘。可以问我成员、地图、文章或工作室的事；想用 App 的话，首页有下载入口～');
+        bubble('assistant', '喵～我是极光创小猫娘，工作室的看板娘。可以问我「工作室介绍」「成员名单」「地图」「博客文章」「联系方式」，也可以直接输入成员、地图或文章名字，我会返回检索卡片～');
         history.forEach(function (m) {
             var parsed = m.role === 'assistant' ? parseReply(m.content, '') : { text: m.content, cards: [] };
             bubble(m.role, parsed.text, parsed.cards);
@@ -2956,49 +3095,63 @@
         scroll();
 
         var start = Date.now();
-        if (!aiToken()) {
-            typing.classList.remove('on');
-            var needLogin = '请先登录星创学社账号，再使用 AI 助手。';
-            history.push({ role: 'assistant', content: needLogin });
-            save();
-            bubble('assistant', needLogin);
-            busy = false; sendBtn.disabled = false;
-            if (window.ACNS && typeof window.ACNS.openLogin === 'function') window.ACNS.openLogin();
-            return;
-        }
-        loadAiBot().then(function (bot) {
-            if (!bot) throw new Error('AI 助手暂不可用');
-            return fetch(XC_API + '/api/bots/' + encodeURIComponent(bot.id) + '/reply', {
-                method: 'POST',
-                headers: aiHeaders(),
-                body: JSON.stringify({ content: text })
-            });
-        }).then(function (r) {
-            return r.text().then(function (t) {
-                if (!r.ok) {
-                    var msg = '服务器繁忙，请稍后重试';
-                    try {
-                        var errData = JSON.parse(t);
-                        msg = (errData.error && errData.error.message) || msg;
-                    } catch (e) { /* ignore */ }
-                    var err = new Error(msg);
-                    err.status = r.status;
-                    throw err;
-                }
-                var d = JSON.parse(t);
-                var c = d && d.reply ? d.reply : '';
-                if (!c) throw new Error('接口返回为空');
-                return c;
-            });
-        }).then(function (content) {
-            var wait = Math.max(0, 400 - (Date.now() - start));
-            setTimeout(function () {
+        loadCatalog().then(function () {
+            var local = localChat(text);
+            if (local) {
+                var waitLocal = Math.max(0, 250 - (Date.now() - start));
+                setTimeout(function () {
+                    typing.classList.remove('on');
+                    history.push({ role: 'assistant', content: local.text });
+                    save();
+                    bubble('assistant', local.text, local.cards);
+                    busy = false; sendBtn.disabled = false;
+                }, waitLocal);
+                return null;
+            }
+            if (!aiToken()) {
                 typing.classList.remove('on');
-                history.push({ role: 'assistant', content: content });
+                var needLogin = '本地目录里没有找到这个内容。想继续聊天的话，请先登录星创学社账号～';
+                history.push({ role: 'assistant', content: needLogin });
                 save();
-                bubble('assistant', content);
+                bubble('assistant', needLogin);
                 busy = false; sendBtn.disabled = false;
-            }, wait);
+                if (window.ACNS && typeof window.ACNS.openLogin === 'function') window.ACNS.openLogin();
+                return null;
+            }
+            return loadAiBot().then(function (bot) {
+                if (!bot) throw new Error('AI 助手暂不可用');
+                return fetch(XC_API + '/api/bots/' + encodeURIComponent(bot.id) + '/reply', {
+                    method: 'POST',
+                    headers: aiHeaders(),
+                    body: JSON.stringify({ content: text })
+                });
+            }).then(function (r) {
+                return r.text().then(function (t) {
+                    if (!r.ok) {
+                        var msg = '服务器繁忙，请稍后重试';
+                        try {
+                            var errData = JSON.parse(t);
+                            msg = (errData.error && errData.error.message) || msg;
+                        } catch (e) { /* ignore */ }
+                        var err = new Error(msg);
+                        err.status = r.status;
+                        throw err;
+                    }
+                    var d = JSON.parse(t);
+                    var c = d && d.reply ? d.reply : '';
+                    if (!c) throw new Error('接口返回为空');
+                    return c;
+                });
+            }).then(function (content) {
+                var wait = Math.max(0, 400 - (Date.now() - start));
+                setTimeout(function () {
+                    typing.classList.remove('on');
+                    history.push({ role: 'assistant', content: content });
+                    save();
+                    bubble('assistant', content);
+                    busy = false; sendBtn.disabled = false;
+                }, wait);
+            });
         }).catch(function (err) {
             typing.classList.remove('on');
             var msg = '呜…请求失败了：' + (err && err.message ? err.message : err);
@@ -3021,6 +3174,21 @@
     document.getElementById('acnsAiClose').addEventListener('click', function () { panel.classList.remove('open'); });
     sendBtn.addEventListener('click', send);
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+    document.getElementById('acnsAiQuick').addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button[data-q]') : null;
+        if (!b || busy) return;
+        input.value = b.getAttribute('data-q');
+        send();
+    });
+    document.getElementById('acnsAiClear').addEventListener('click', function () {
+        history = [];
+        save();
+        renderAll();
+        input.focus();
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') panel.classList.remove('open');
+    });
 
     loadCatalog();
 })();
