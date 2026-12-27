@@ -1,22 +1,189 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>页面不存在 · 极光创工作室</title>
-  <link rel="stylesheet" href="/assets/css/account.css">
-  <link rel="stylesheet" href="/acns/assets/css/design-system.css">
-  <script src="/acns/assets/js/maintenance.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>404 · 迷失在极光里 · 极光创工作室</title>
+<style>
+  :root {
+    --ac-blue:#3778e5; --ac-deep:#1a3f86; --ac-ink:#0c1b32; --ac-muted:#667b95;
+    --ac-glass:rgba(255,255,255,.6); --ac-line:rgba(255,255,255,.86);
+    --ac-ease:cubic-bezier(.16,1,.3,1); --ac-spring:cubic-bezier(.34,1.56,.64,1);
+  }
+  * { box-sizing:border-box; }
+  html,body { margin:0; min-height:100%; }
+  html.ds-leaving body { opacity:0; transition:opacity .2s cubic-bezier(.16,1,.3,1); }
+  body {
+    min-height:100dvh; overflow-x:hidden; background:#f4f8fe; color:var(--ac-ink);
+    font-family:"HarmonyOS Sans SC","PingFang SC","Source Han Sans SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .sky { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none;
+    background:
+      radial-gradient(ellipse 62vw 52vw at 88% -8%,rgba(86,154,255,.28),transparent 68%),
+      radial-gradient(ellipse 54vw 48vw at -8% 96%,rgba(125,215,255,.25),transparent 70%),
+      linear-gradient(140deg,#f9fbff 0%,#eef6ff 48%,#e7f1ff 100%);
+  }
+  .sky::after { content:""; position:absolute; inset:0; opacity:.55;
+    background-image:linear-gradient(rgba(55,120,229,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(55,120,229,.045) 1px,transparent 1px);
+    background-size:64px 64px;
+    -webkit-mask-image:radial-gradient(ellipse 80% 80% at 50% 45%,#000 20%,transparent 100%);
+    mask-image:radial-gradient(ellipse 80% 80% at 50% 45%,#000 20%,transparent 100%);
+  }
+  #starfield { position:absolute; inset:0; width:100%; height:100%; }
+  .aurora { position:absolute; width:42vw; height:42vw; min-width:360px; min-height:360px; border-radius:46% 54% 60% 40% / 44% 44% 56% 56%; filter:blur(20px); opacity:.45; animation:drift 16s var(--ac-ease) infinite alternate; }
+  .aurora.a1 { left:-14vw; top:-16vw; background:radial-gradient(circle at 40% 40%,rgba(77,147,255,.6),rgba(121,214,255,.05) 65%); }
+  .aurora.a2 { right:-12vw; bottom:-18vw; background:radial-gradient(circle at 50% 50%,rgba(85,129,255,.48),rgba(166,220,255,.05) 68%); animation-duration:20s; animation-direction:alternate-reverse; }
+  @keyframes drift { from { transform:translate3d(0,0,0) rotate(0deg) scale(1); } to { transform:translate3d(5vw,3vw,0) rotate(24deg) scale(1.12); } }
+  .halo { position:absolute; left:50%; top:48%; width:min(800px,95vw); aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; border:1px solid rgba(55,120,229,.13); box-shadow:0 0 0 46px rgba(55,120,229,.035),0 0 0 92px rgba(55,120,229,.022),0 0 0 138px rgba(55,120,229,.014); pointer-events:none; }
+  .shell { position:relative; z-index:1; min-height:100dvh; display:flex; flex-direction:column; align-items:center; padding:26px 18px 24px; }
+  .brand { display:inline-flex; align-items:center; gap:11px; color:#143561; font-weight:800; letter-spacing:.04em; font-size:18px; text-decoration:none; }
+  .brand-mark { width:38px; height:38px; border-radius:50%; display:grid; place-items:center; color:#fff; font-size:18px; background:linear-gradient(135deg,#2b65d3,#66a6ff); box-shadow:0 10px 24px rgba(55,120,229,.3),inset 0 1px 0 rgba(255,255,255,.45); }
+  .brand small { display:block; font-size:8px; letter-spacing:.28em; color:#7c93ad; font-family:Consolas,monospace; font-weight:500; margin-top:1px; }
+  .scene { position:relative; flex:1; display:flex; align-items:center; justify-content:center; width:100%; padding:34px 0 24px; }
+  .glass { position:relative; width:min(660px,100%); padding:46px 40px 36px; text-align:center; border-radius:34px; corner-shape:squircle; border:1px solid var(--ac-line);
+    background:linear-gradient(145deg,rgba(255,255,255,.82),rgba(255,255,255,.53)); -webkit-backdrop-filter:blur(26px) saturate(165%); backdrop-filter:blur(26px) saturate(165%);
+    box-shadow:0 30px 80px rgba(30,82,155,.15),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(164,199,244,.25); overflow:hidden;
+    animation:cardIn .8s var(--ac-ease) both; }
+  .glass::before { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(300px circle at var(--mx,50%) var(--my,25%),rgba(255,255,255,.65),transparent 62%); opacity:.65; }
+  .glass > * { position:relative; z-index:1; }
+  @keyframes cardIn { from { opacity:0; transform:translateY(26px) scale(.96); filter:blur(8px); } to { opacity:1; transform:none; filter:blur(0); } }
+  .code { display:flex; align-items:center; justify-content:center; gap:12px; margin:0 auto 10px; user-select:none; }
+  .code span { font-family:Georgia,"Times New Roman",serif; font-size:clamp(94px,17vw,170px); line-height:.86; font-weight:900; letter-spacing:-.08em; color:transparent; -webkit-background-clip:text; background-clip:text; background-image:linear-gradient(155deg,#1e55b5 0%,#3778e5 40%,#7db5ff 78%,#c6e0ff 100%); filter:drop-shadow(0 18px 28px rgba(55,120,229,.26)); }
+  .code span:first-child { animation:floatA 4.4s var(--ac-ease) infinite alternate; }
+  .code span:last-child { animation:floatB 4.4s var(--ac-ease) infinite alternate; }
+  .code .moon { width:clamp(52px,8vw,86px); height:clamp(52px,8vw,86px); border-radius:50%; flex:none; position:relative; background:radial-gradient(circle at 34% 30%,#fff 0%,#b8d9ff 35%,#5c9cff 74%,#3175e5 100%); box-shadow:0 10px 30px rgba(55,120,229,.35),inset -10px -12px 22px rgba(44,96,190,.35); animation:planet 7s linear infinite; }
+  .code .moon::after { content:""; position:absolute; left:-10%; top:50%; width:120%; height:32%; border-radius:50%; border:2px solid rgba(255,255,255,.62); transform:rotate(-18deg); box-shadow:0 0 16px rgba(143,194,255,.5); }
+  .code .moon::before { content:""; position:absolute; right:20%; top:22%; width:18%; height:18%; border-radius:50%; background:rgba(255,255,255,.45); filter:blur(2px); }
+  @keyframes planet { to { transform:rotate(360deg); } }
+  @keyframes floatA { from { transform:translateY(0) rotate(-4deg); } to { transform:translateY(-10px) rotate(-2deg); } }
+  @keyframes floatB { from { transform:translateY(-10px) rotate(4deg); } to { transform:translateY(4px) rotate(2deg); } }
+  .eyebrow { font-family:Consolas,ui-monospace,monospace; font-size:11px; letter-spacing:.3em; color:#4b7bc5; text-transform:uppercase; margin-bottom:14px; }
+  h1 { margin:0 0 12px; font-size:clamp(24px,3.8vw,38px); font-weight:800; letter-spacing:-.02em; color:#102d57; line-height:1.25; }
+  .desc { max-width:470px; margin:0 auto; color:#61758e; font-size:14px; line-height:1.95; }
+  .quick { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:26px; }
+  .quick a { display:inline-flex; align-items:center; gap:8px; text-decoration:none; padding:11px 20px; border-radius:999px; font-size:13px; font-weight:700; color:#3267bc; border:1px solid rgba(55,120,229,.22); background:rgba(255,255,255,.58); box-shadow:0 8px 20px rgba(55,120,229,.06); transition:transform .32s var(--ac-spring),box-shadow .32s var(--ac-ease),background .32s var(--ac-ease); }
+  .quick a:hover { transform:translateY(-3px); background:rgba(255,255,255,.9); box-shadow:0 14px 30px rgba(55,120,229,.16); }
+  .quick a.primary { background:linear-gradient(135deg,#2f6bd3,#5b9eff); border-color:transparent; color:#fff; box-shadow:0 12px 28px rgba(55,120,229,.28); }
+  .quick a.primary:hover { box-shadow:0 18px 36px rgba(55,120,229,.36); }
+  .path { display:inline-flex; align-items:center; gap:7px; max-width:100%; margin-top:22px; padding:6px 13px; border-radius:999px; background:rgba(55,120,229,.06); color:#8095ae; font-family:Consolas,ui-monospace,monospace; font-size:10px; letter-spacing:.02em; overflow-wrap:anywhere; text-align:left; }
+  .path b { color:#4e73ab; font-weight:500; overflow-wrap:anywhere; }
+  .foot { position:relative; z-index:2; color:#8ba0b9; font-family:Consolas,ui-monospace,monospace; font-size:10px; letter-spacing:.18em; padding:14px 0 4px; text-align:center; }
+  @media (max-width:560px) {
+    .shell { padding:18px 12px 16px; }
+    .glass { padding:32px 18px 26px; border-radius:28px; }
+    .code { gap:4px; }
+    .code .moon { width:48px; height:48px; }
+    .desc { font-size:13px; }
+    .quick { gap:8px; margin-top:20px; }
+    .quick a { padding:10px 14px; font-size:12px; }
+  }
+  @media (prefers-reduced-motion:reduce) {
+    .aurora,.code span,.code .moon,.glass { animation:none !important; }
+    #starfield { display:none; }
+  }
+</style>
 </head>
 <body>
-  <div class="ds-404-wrap" style="text-align:center;">
-    <div class="ds-404-card">
-      <div style="font-size:11px;letter-spacing:.4em;color:#7d7970;">404</div>
-      <h1 style="font-family:var(--serif);font-weight:500;letter-spacing:.16em;margin:16px 0;">页面不存在</h1>
-      <p style="color:#8f8b82;font-size:13px;letter-spacing:.08em;">你访问的页面不存在，或已归档。</p>
-      <a href="/" style="display:inline-block;margin-top:24px;border:1px solid #454549;color:#d8d2c4;padding:10px 22px;text-decoration:none;font-size:12px;letter-spacing:.16em;">返回首页</a>
-    </div>
-  </div>
-  <script src="/acns/assets/js/design-motion.js"></script>
+<div class="sky" aria-hidden="true">
+  <div class="halo"></div>
+  <div class="aurora a1"></div>
+  <div class="aurora a2"></div>
+  <canvas id="starfield"></canvas>
+</div>
+<div class="shell">
+  <a class="brand" id="brandLink" href="/acns/">
+    <span class="brand-mark">✧</span>
+    <span>极光创工作室<small>AURORA CREATION STUDIO</small></span>
+  </a>
+  <main class="scene">
+    <section class="glass" aria-labelledby="lostTitle">
+      <div class="code" aria-hidden="true"><span>4</span><i class="moon"></i><span>4</span></div>
+      <div class="eyebrow">Lost in the aurora · Not Found</div>
+      <h1 id="lostTitle">这一页，像极光一样散去了</h1>
+      <p class="desc">你访问的页面不存在、已经移动，或者暂时被归档。<br>不过极光创工作室还有很多地方可以继续逛逛。</p>
+      <nav class="quick" aria-label="站内导航">
+        <a class="primary" data-link="home" href="/acns/">回到首页 <span aria-hidden="true">→</span></a>
+        <a data-link="map" href="/acns/map/">地图库</a>
+        <a data-link="blog" href="/acns/blog/">极创博客</a>
+        <a data-link="creator" href="/acns/creator/">创作中心</a>
+      </nav>
+      <div class="path"><span>当前地址</span><b id="lostPath">—</b></div>
+    </section>
+  </main>
+  <footer class="foot">404 · 极光创工作室 · AURORA CREATION STUDIO</footer>
+</div>
+<script>
+(function () {
+  'use strict';
+  var inProject = /^\/acns(\/|$)/.test(location.pathname);
+  var base = inProject ? '/acns/' : '/';
+  document.getElementById('brandLink').href = base;
+  var paths = { home: '', map: 'map/', blog: 'blog/', creator: 'creator/' };
+  document.querySelectorAll('[data-link]').forEach(function (a) { a.href = base + paths[a.getAttribute('data-link')]; });
+  document.getElementById('lostPath').textContent = location.pathname + location.search + location.hash;
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var glass = document.querySelector('.glass');
+  if (glass) glass.addEventListener('pointermove', function (e) {
+    var r = glass.getBoundingClientRect();
+    glass.style.setProperty('--mx', (e.clientX - r.left) + 'px');
+    glass.style.setProperty('--my', (e.clientY - r.top) + 'px');
+  });
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var url; try { url = new URL(a.href, location.href); } catch (err) { return; }
+    if (url.origin !== location.origin) return;
+    document.documentElement.classList.add('ds-leaving');
+    setTimeout(function () { location.href = url.href; }, 180);
+  });
+
+  if (reduce) return;
+  var canvas = document.getElementById('starfield');
+  if (!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  var stars = [], W = 0, H = 0, dpr = Math.min(window.devicePixelRatio || 1, 2), raf = 0;
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    stars = [];
+    var count = Math.min(110, Math.max(36, Math.round(W * H / 16000)));
+    for (var i = 0; i < count; i++) {
+      stars.push({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 + .35,
+        a: Math.random() * .55 + .1, vx: (Math.random() - .5) * .055, vy: (Math.random() - .5) * .055,
+        tw: Math.random() * Math.PI * 2 });
+    }
+  }
+  var shooting = null;
+  function loop(now) {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      s.x += s.vx; s.y += s.vy; s.tw += .018;
+      if (s.x < -5) s.x = W + 5; if (s.x > W + 5) s.x = -5;
+      if (s.y < -5) s.y = H + 5; if (s.y > H + 5) s.y = -5;
+      ctx.globalAlpha = Math.max(.08, s.a + Math.sin(s.tw) * .18);
+      ctx.fillStyle = i % 4 === 0 ? '#66a6ff' : '#7d98bb';
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    if (!shooting && Math.random() < .006) shooting = { x: Math.random() * W * .7, y: Math.random() * H * .3, life: 1 };
+    if (shooting) {
+      shooting.x += 6.2; shooting.y += 2.7; shooting.life -= .018;
+      var g = ctx.createLinearGradient(shooting.x - 75, shooting.y - 32, shooting.x, shooting.y);
+      g.addColorStop(0, 'rgba(125,180,255,0)'); g.addColorStop(1, 'rgba(96,156,255,' + (shooting.life * .6) + ')');
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(shooting.x - 75, shooting.y - 32); ctx.lineTo(shooting.x, shooting.y); ctx.stroke();
+      if (shooting.life <= 0) shooting = null;
+    }
+    raf = requestAnimationFrame(loop);
+  }
+  function start() { cancelAnimationFrame(raf); resize(); raf = requestAnimationFrame(loop); }
+  window.addEventListener('resize', start);
+  start();
+})();
+</script>
 </body>
 </html>
