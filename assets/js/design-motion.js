@@ -88,7 +88,7 @@
         el.classList.add('ds-reveal');
         io.observe(el);
       }
-      attachGlow(el);
+      // 扁平设计系统：不再添加液态玻璃追光层
     }
 
     function scan(root) {
