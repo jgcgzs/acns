@@ -26,9 +26,17 @@
   } catch (e) {}
 
   var themeRefs = null;
+  var themeCanvas = null;
+  var themeCtx = null;
+  var themeStars = [];
+  var themeRaf = 0;
+  var themeCanvasOn = false;
+  var themeW = 0, themeH = 0, themeDpr = 1;
   var stage = null;
   var countEl = null;
   var countBar = null;
+  var countRing = null;
+  var RING_LEN = 2 * Math.PI * 46;
   var soundBtn = null;
   var canvas = null;
   var ctx = null;
@@ -73,21 +81,65 @@
     };
     Object.keys(vals).forEach(function (k) {
       var text = k === 'd' ? String(vals[k]) : pad(vals[k]);
-      if (themeRefs[k] && themeRefs[k].textContent !== text) themeRefs[k].textContent = text;
+      if (themeRefs[k] && themeRefs[k].textContent !== text) {
+        themeRefs[k].textContent = text;
+        themeRefs[k].classList.remove('ny-tick');
+        void themeRefs[k].offsetWidth;
+        themeRefs[k].classList.add('ny-tick');
+      }
     });
   }
 
-  function armAudio() {
-    if (!audio || Date.now() >= T10) return;
-    try {
-      audio.muted = true;
-      var p = audio.play();
-      if (p && p.then) p.then(function () {
-        if (Date.now() < T10) { audio.pause(); audio.currentTime = 0; audio.muted = false; }
-        var btn = document.getElementById('nyHomeArm');
-        if (btn) btn.textContent = '♪ 音乐已就绪';
-      }).catch(function () { audio.muted = false; });
-    } catch (e) {}
+  function initThemeCanvas() {
+    if (!theme || reduce) return;
+    themeCanvas = document.getElementById('nyHomeCanvas');
+    if (!themeCanvas || !themeCanvas.getContext) return;
+    themeCtx = themeCanvas.getContext('2d');
+    themeCanvasOn = true;
+    theme.addEventListener('pointermove', function (e) {
+      var r = theme.getBoundingClientRect();
+      theme.style.setProperty('--ghost-x', (((e.clientX - r.left) / r.width) - .5) * 24 + 'px');
+      theme.style.setProperty('--ghost-y', (((e.clientY - r.top) / r.height) - .5) * 16 + 'px');
+    });
+    function size() {
+      themeW = window.innerWidth; themeH = theme.clientHeight || window.innerHeight;
+      themeDpr = Math.min(window.devicePixelRatio || 1, 2);
+      themeCanvas.width = Math.round(themeW * themeDpr); themeCanvas.height = Math.round(themeH * themeDpr);
+      themeCtx.setTransform(themeDpr, 0, 0, themeDpr, 0, 0);
+      themeStars = [];
+      var n = Math.min(56, Math.max(22, Math.round(themeW * themeH / 26000)));
+      for (var i = 0; i < n; i++) {
+        themeStars.push({ x: Math.random() * themeW, y: Math.random() * themeH, r: .5 + Math.random() * 1.25,
+          a: .15 + Math.random() * .4, tw: Math.random() * Math.PI * 2, vx: (Math.random() - .5) * .12, vy: (Math.random() - .5) * .08 });
+      }
+    }
+    size();
+    window.addEventListener('resize', size);
+    var shot = null, lastShot = 0;
+    function draw(now) {
+      if (!themeCanvasOn) return;
+      themeCtx.clearRect(0, 0, themeW, themeH);
+      for (var i = 0; i < themeStars.length; i++) {
+        var s = themeStars[i];
+        s.x += s.vx; s.y += s.vy; s.tw += .016;
+        if (s.x < -4) s.x = themeW + 4; else if (s.x > themeW + 4) s.x = -4;
+        if (s.y < -4) s.y = themeH + 4; else if (s.y > themeH + 4) s.y = -4;
+        themeCtx.globalAlpha = Math.max(.05, s.a + Math.sin(s.tw) * .18);
+        themeCtx.fillStyle = '#6e9be6';
+        themeCtx.beginPath(); themeCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2); themeCtx.fill();
+      }
+      themeCtx.globalAlpha = 1;
+      if (!shot && now - lastShot > 5000) { lastShot = now; shot = { x: themeW * .12, y: themeH * .18, life: 1 }; }
+      if (shot) {
+        shot.x += 5; shot.y += 2; shot.life -= .02;
+        themeCtx.strokeStyle = 'rgba(55,120,229,' + Math.max(0, shot.life * .35) + ')';
+        themeCtx.lineWidth = 1.2;
+        themeCtx.beginPath(); themeCtx.moveTo(shot.x - 55, shot.y - 22); themeCtx.lineTo(shot.x, shot.y); themeCtx.stroke();
+        if (shot.life <= 0) shot = null;
+      }
+      themeRaf = requestAnimationFrame(draw);
+    }
+    themeRaf = requestAnimationFrame(draw);
   }
 
   function prepareAudio() {
@@ -120,6 +172,11 @@
 
   function ensureStage() {
     if (stage) return;
+    if (themeCanvasOn) {
+      themeCanvasOn = false;
+      if (themeRaf) { cancelAnimationFrame(themeRaf); themeRaf = 0; }
+      if (themeCanvas) themeCanvas.style.opacity = '0';
+    }
     stage = document.createElement('div');
     stage.className = 'ny-stage';
     stage.setAttribute('role', 'dialog');
@@ -130,7 +187,14 @@
       '<button class="ny-skip" id="nySkip" type="button">跳过</button>' +
       '<div class="ny-layer ny-count-wrap">' +
         '<div class="ny-kicker">2026 → 2027 · FINAL COUNTDOWN</div>' +
-        '<div class="ny-count-num" id="nyCount" aria-live="polite">10</div>' +
+        '<div class="ny-count-visual">' +
+          '<i class="ny-count-pulse"></i><i class="ny-count-pulse p2"></i>' +
+          '<svg class="ny-ring-svg" viewBox="0 0 100 100" aria-hidden="true">' +
+            '<circle class="ny-ring-track" cx="50" cy="50" r="46"></circle>' +
+            '<circle class="ny-ring-fill" id="nyRing" cx="50" cy="50" r="46"></circle>' +
+          '</svg>' +
+          '<div class="ny-count-num" id="nyCount" aria-live="polite">10</div>' +
+        '</div>' +
         '<div class="ny-count-caption">新年的钟声即将敲响</div>' +
         '<div class="ny-count-track"><i class="ny-count-bar" id="nyCountBar"></i></div>' +
         '<button class="ny-sound" id="nySound" type="button">点击开启跨年音乐</button>' +
@@ -146,6 +210,11 @@
     document.body.appendChild(stage);
     countEl = document.getElementById('nyCount');
     countBar = document.getElementById('nyCountBar');
+    countRing = document.getElementById('nyRing');
+    if (countRing) {
+      countRing.style.strokeDasharray = RING_LEN.toFixed(2);
+      countRing.style.strokeDashoffset = '0';
+    }
     soundBtn = document.getElementById('nySound');
     canvas = document.getElementById('nyCanvas');
     ctx = canvas.getContext('2d');
@@ -222,10 +291,10 @@
 
   function spawnRockets(now) {
     if (Date.now() >= FW_END - 350) return;
-    if (now - lastSpawn > 260) {
+    if (now - lastSpawn > 170) {
       lastSpawn = now;
       spawnRocket();
-      if (Math.random() < .35) spawnRocket();
+      if (Math.random() < .5) spawnRocket();
     }
   }
 
@@ -233,9 +302,10 @@
     var count = 72 + Math.floor(Math.random() * 70);
     var color = r.color;
     var color2 = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+    var ringMode = Math.random() < .28;
     for (var i = 0; i < count; i++) {
       var a = Math.random() * Math.PI * 2;
-      var sp = 1.0 + Math.random() * 4.9;
+      var sp = ringMode ? 3.4 + Math.random() * .9 : 1.0 + Math.random() * 4.9;
       particles.push({
         x: r.x, y: r.y, px: r.x, py: r.y,
         vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
@@ -296,7 +366,7 @@
     lastSpawn = 0;
     // 新年第一发：画面正中的大礼花
     if (!reduce) {
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 4; i++) {
         rockets.push({ x: W * (.35 + i * .15), y: H * .58, ty: H * .20, px: W * .5, py: H, vx: 0, vy: -2.6, color: FW_COLORS[i] });
       }
       fwRaf = requestAnimationFrame(drawFireworks);
@@ -356,6 +426,7 @@
         countEl.classList.add('ny-pop');
       }
       if (countBar) countBar.style.width = (remaining / 10000 * 100).toFixed(2) + '%';
+      if (countRing) countRing.style.strokeDashoffset = (RING_LEN * (1 - remaining / 10000)).toFixed(2);
       return;
     }
     if (t < FW_END) {
@@ -369,8 +440,7 @@
 
   function start() {
     prepareAudio();
-    var arm = document.getElementById('nyHomeArm');
-    if (arm) arm.addEventListener('click', armAudio);
+    initThemeCanvas();
     updateTheme();
     document.addEventListener('keydown', onKey);
     timer = setInterval(tick, 100);

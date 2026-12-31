@@ -1,14 +1,25 @@
 /* 2026 → 2027 跨年倒计时：首页主题 + 零点烟花舞台。无玻璃、无渐变。 */
 .ny-home{position:relative;min-height:calc(100dvh - 68px);display:flex;align-items:center;overflow:hidden;background:#fbfdff;border-bottom:1px solid #e3eaf3;scroll-margin-top:68px}
+.ny-home-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:1;transition:opacity .5s ease}
+.ny-home-rings{position:absolute;left:50%;top:47%;width:min(72vw,900px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:0}
+.ny-home-rings i{position:absolute;inset:0;border:1px solid #e6eff9;border-radius:50%}
+.ny-home-rings i:nth-child(1){border-style:dashed;border-color:#dce9f8;animation:nySpin 52s linear infinite}
+.ny-home-rings i:nth-child(2){inset:11%;border-color:#e8f1fb;animation:nySpin 37s linear infinite reverse}
+.ny-home-rings i:nth-child(3){inset:23%;border-style:dashed;border-color:#d5e5f8;animation:nySpin 27s linear infinite}
+@keyframes nySpin{to{transform:rotate(360deg)}}
 .ny-home::before{content:"";position:absolute;left:-16vw;top:-30vw;width:58vw;height:58vw;min-width:360px;min-height:360px;border:1px solid #e7eff9;border-radius:50%;box-shadow:0 0 0 46px #f2f7fd,0 0 0 92px #f7faff;pointer-events:none}
-.ny-home-ghost{position:absolute;right:-.04em;bottom:-.26em;z-index:0;font-family:Arial,Helvetica,sans-serif;font-size:clamp(240px,45vw,700px);font-weight:900;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:2px #e9f1fc;user-select:none;pointer-events:none}
-.ny-home-inner{position:relative;z-index:2;width:100%;max-width:1180px;margin:0 auto;padding:68px 24px 74px;text-align:center}
+.ny-home-ghost{position:absolute;right:-.04em;bottom:-.26em;z-index:0;font-family:Arial,Helvetica,sans-serif;font-size:clamp(240px,45vw,700px);font-weight:900;line-height:1;letter-spacing:-.08em;color:transparent;-webkit-text-stroke:2px #e9f1fc;user-select:none;pointer-events:none;transform:translate3d(var(--ghost-x,0),var(--ghost-y,0),0);transition:transform .5s var(--ds-ease)}
+.ny-home-inner{position:relative;z-index:3;width:100%;max-width:1180px;margin:0 auto;padding:68px 24px 74px;text-align:center}
 .ny-home-eyebrow{font-family:Consolas,ui-monospace,monospace;font-size:11px;letter-spacing:.28em;color:#4c79b8;text-transform:uppercase}
+.ny-home-eyebrow::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#3778e5;margin-right:9px;vertical-align:middle;animation:nyDot 1.9s ease-in-out infinite}
+@keyframes nyDot{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.15);opacity:1}}
 .ny-home-title{margin:16px 0 34px;color:#102d57;font-size:clamp(32px,5vw,62px);line-height:1.16;font-weight:900;letter-spacing:-.015em}
 .ny-home-title span{display:block;margin-top:10px;color:#3778e5;font-size:.32em;font-weight:600;line-height:1.6;letter-spacing:.12em}
 .ny-home-clock{display:flex;align-items:flex-start;justify-content:center;gap:clamp(8px,1.8vw,24px)}
 .ny-home-unit{min-width:clamp(66px,9vw,116px)}
 .ny-home-unit b{display:block;color:#102d57;font-family:Consolas,ui-monospace,monospace;font-size:clamp(40px,7vw,84px);font-weight:800;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.ny-home-unit b.ny-tick{animation:nyDigitTick .36s cubic-bezier(.16,1,.3,1)}
+@keyframes nyDigitTick{0%{transform:translateY(-10px) scale(1.08);opacity:.25}55%{transform:translateY(2px) scale(.985);opacity:1}100%{transform:none}}
 .ny-home-unit span{display:block;margin-top:8px;color:#6e87a5;font-size:12px;letter-spacing:.18em}
 .ny-home-colon{flex:none;color:#bfd0e5;font-family:Consolas,ui-monospace,monospace;font-size:clamp(28px,4.8vw,58px);line-height:1;animation:nyBlink 1.5s steps(1) infinite}
 @keyframes nyBlink{50%{opacity:.25}}
@@ -17,6 +28,8 @@
 .ny-home-btn,.ny-home-music{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:150px;padding:11px 20px;border:1px solid #3778e5;border-radius:10px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .22s ease,color .22s ease,border-color .22s ease,transform .22s ease}
 .ny-home-btn{background:#3778e5;color:#fff}
 .ny-home-btn:hover{background:#2f6bd3;transform:translateY(-2px)}
+.ny-home-btn span{display:inline-block;animation:nyArrow 1.5s ease-in-out infinite}
+@keyframes nyArrow{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
 .ny-home-music{background:#fff;color:#3778e5;border-color:#cfdef6}
 .ny-home-music:hover{background:#eef4ff;border-color:#9ebbea;transform:translateY(-2px)}
 .ny-home-foot{margin-top:24px;color:#95a7bb;font-family:Consolas,ui-monospace,monospace;font-size:10px;letter-spacing:.06em;line-height:1.8}
@@ -34,14 +47,23 @@
 .ny-kicker{font-family:Consolas,ui-monospace,monospace;font-size:11px;letter-spacing:.26em;color:#5f84bd;text-transform:uppercase}
 .ny-count-num{margin:20px 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:clamp(150px,34vw,380px);font-weight:900;line-height:.85;letter-spacing:-.04em;color:#3778e5;font-variant-numeric:tabular-nums}
 .ny-count-num.ny-pop{animation:nyPop .34s cubic-bezier(.16,1,.3,1)}
-@keyframes nyPop{from{transform:scale(.86);opacity:.35}to{transform:scale(1);opacity:1}}
+@keyframes nyPop{0%{transform:scale(.82) translateY(8px);opacity:.2}55%{transform:scale(1.035) translateY(0);opacity:1}100%{transform:none}}
+.ny-count-visual{position:relative;display:inline-grid;place-items:center;width:min(82vw,510px);height:min(82vw,510px);margin:0 auto;vertical-align:middle}
+.ny-count-visual .ny-count-num{position:relative;z-index:2;margin:0;font-size:clamp(120px,25vw,290px);line-height:1}
+.ny-ring-svg{position:absolute;inset:0;z-index:1;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none;overflow:visible}
+.ny-ring-track{fill:none;stroke:#e6eef8;stroke-width:1.8}
+.ny-ring-fill{fill:none;stroke:#3778e5;stroke-width:1.8;stroke-linecap:round;transition:stroke-dashoffset .12s linear}
+.ny-count-pulse{position:absolute;inset:15%;z-index:0;border:1px solid #dce9f8;border-radius:50%;pointer-events:none;animation:nyPulseRing 2.8s cubic-bezier(.16,1,.3,1) infinite}
+.ny-count-pulse.p2{animation-delay:1.4s}
+@keyframes nyPulseRing{0%{transform:scale(.82);opacity:.85}75%{opacity:.25}100%{transform:scale(1.14);opacity:0}}
 .ny-count-caption{font-size:13px;letter-spacing:.14em;color:#70839b}
 .ny-count-track{width:min(360px,70vw);height:4px;margin:26px auto 0;border-radius:999px;background:#e4ecf7;overflow:hidden}
 .ny-count-bar{display:block;height:100%;width:100%;background:#3778e5;border-radius:999px;transition:width .12s linear}
 .ny-stage.is-fireworks,.ny-stage.is-outro{background:#07101e;color:#f3f7ff}
 .ny-stage.is-fireworks .ny-kicker,.ny-stage.is-outro .ny-kicker{color:#89b8ff}
 .ny-wish-year{margin-bottom:8px;font-family:Consolas,ui-monospace,monospace;font-size:clamp(12px,2vw,20px);letter-spacing:.28em;color:#8fc2ff}
-.ny-wish-title{margin:0;font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:clamp(34px,7vw,86px);font-weight:900;line-height:1.2;color:#fff}
+.ny-wish-title{margin:0;font-family:"HarmonyOS Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:clamp(34px,7vw,86px);font-weight:900;line-height:1.2;color:#fff;animation:nyWishIn .85s cubic-bezier(.16,1,.3,1) both}
+@keyframes nyWishIn{from{opacity:0;transform:translateY(18px) scale(.94)}to{opacity:1;transform:none}}
 .ny-wish-sub{margin-top:14px;font-size:13px;letter-spacing:.20em;color:#b6cae4}
 .ny-wish-credit{margin-top:24px;font-family:Consolas,ui-monospace,monospace;font-size:10px;letter-spacing:.08em;color:#60728a}
 .ny-outro-note{display:none;margin-top:18px;font-size:12px;letter-spacing:.12em;color:#a7bfdf}
@@ -70,6 +92,9 @@
   .ny-home-btn,.ny-home-music{min-width:0;padding:10px 15px;font-size:12px}
   .ny-home-foot{font-size:9px;margin-top:18px}
   .ny-home-ghost{bottom:-.12em;font-size:78vw;-webkit-text-stroke-width:1.5px}
+  .ny-home-rings{width:115vw;top:44%}
+  .ny-count-visual{width:min(90vw,360px);height:min(90vw,360px)}
+  .ny-count-visual .ny-count-num{font-size:clamp(110px,39vw,180px)}
   .ny-wish-sub{font-size:11px;letter-spacing:.08em}
   .ny-wish-credit{font-size:9px}
   .ny-skip{top:12px;right:12px}
