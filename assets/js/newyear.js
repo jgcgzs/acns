@@ -18,11 +18,14 @@
   var CLIP = base + 'assets/audio/newyear-2027-countdown.mp3';
 
   var now = Date.now();
-  if (now >= END) return;
-  try { if (sessionStorage.getItem('ny2027_skipped') === '1') return; } catch (e) {}
+  var theme = document.getElementById('nyHomeTheme');
+  var navItem = document.getElementById('nyNavItem');
+  if (now >= END) { if (theme) theme.remove(); if (navItem) navItem.remove(); return; }
+  try {
+    if (sessionStorage.getItem('ny2027_skipped') === '1') { if (theme) theme.remove(); if (navItem) navItem.remove(); return; }
+  } catch (e) {}
 
-  var widget = null;
-  var clockEl = null;
+  var themeRefs = null;
   var stage = null;
   var countEl = null;
   var countBar = null;
@@ -47,40 +50,44 @@
   function pad(n) { return n < 10 ? '0' + n : '' + n; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  function createWidget() {
-    widget = document.createElement('aside');
-    widget.className = 'ny-widget';
-    widget.setAttribute('aria-label', '2027 跨年倒计时');
-    widget.innerHTML =
-      '<div class="ny-w-main">' +
-        '<div class="ny-w-kicker">2026 → 2027 · 跨年倒计时</div>' +
-        '<div class="ny-clock" id="nyClock">--:--:--</div>' +
-        '<div class="ny-w-sub">新年的第一束光，正在赶来</div>' +
-      '</div>' +
-      '<button class="ny-arm" id="nyArm" type="button" title="预加载并开启跨年音效" aria-label="预加载跨年音效">♪</button>';
-    document.body.appendChild(widget);
-    clockEl = document.getElementById('nyClock');
-    var arm = document.getElementById('nyArm');
-    arm.addEventListener('click', function () {
-      if (audio) {
-        audio.muted = true;
-        var p = audio.play();
-        if (p && p.then) p.then(function () {
-          if (Date.now() < T10) { audio.pause(); try { audio.currentTime = 0; } catch (e) {} audio.muted = false; }
-        }).catch(function () { audio.muted = false; });
-      }
+  function refreshThemeRefs() {
+    if (!theme || themeRefs) return;
+    themeRefs = {
+      d: document.getElementById('nyHomeD'),
+      h: document.getElementById('nyHomeH'),
+      m: document.getElementById('nyHomeM'),
+      s: document.getElementById('nyHomeS')
+    };
+  }
+
+  function updateTheme() {
+    refreshThemeRefs();
+    if (!themeRefs || !themeRefs.d) return;
+    var ms = Math.max(0, T0 - Date.now());
+    var sec = Math.floor(ms / 1000);
+    var vals = {
+      d: Math.floor(sec / 86400),
+      h: Math.floor(sec / 3600) % 24,
+      m: Math.floor(sec / 60) % 60,
+      s: sec % 60
+    };
+    Object.keys(vals).forEach(function (k) {
+      var text = k === 'd' ? String(vals[k]) : pad(vals[k]);
+      if (themeRefs[k] && themeRefs[k].textContent !== text) themeRefs[k].textContent = text;
     });
   }
 
-  function updateWidget() {
-    if (!clockEl) return;
-    var ms = Math.max(0, T0 - Date.now());
-    var total = Math.floor(ms / 1000);
-    var d = Math.floor(total / 86400);
-    var h = Math.floor(total / 3600) % 24;
-    var m = Math.floor(total / 60) % 60;
-    var s = total % 60;
-    clockEl.textContent = (d > 0 ? d + '天 ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+  function armAudio() {
+    if (!audio || Date.now() >= T10) return;
+    try {
+      audio.muted = true;
+      var p = audio.play();
+      if (p && p.then) p.then(function () {
+        if (Date.now() < T10) { audio.pause(); audio.currentTime = 0; audio.muted = false; }
+        var btn = document.getElementById('nyHomeArm');
+        if (btn) btn.textContent = '♪ 音乐已就绪';
+      }).catch(function () { audio.muted = false; });
+    } catch (e) {}
   }
 
   function prepareAudio() {
@@ -313,7 +320,8 @@
     if (timer) { clearInterval(timer); timer = 0; }
     stopSpawning();
     if (audio) { try { audio.pause(); audio.currentTime = 0; } catch (e) {} }
-    if (widget && widget.parentNode) widget.parentNode.removeChild(widget);
+    if (theme) theme.style.display = 'none';
+    if (navItem) navItem.style.display = 'none';
     if (stage) {
       stage.classList.remove('is-open');
       setTimeout(function () {
@@ -332,11 +340,9 @@
     var t = Date.now();
     if (t >= END) { finish(); return; }
     if (t < T10) {
-      if (!widget) createWidget();
-      updateWidget();
+      updateTheme();
       return;
     }
-    if (widget) updateWidget();
     if (t < T0) {
       setPhase('count');
       if (!audioStarted && !audioAttempting && !audioBlocked) tryPlayAudio();
@@ -363,6 +369,9 @@
 
   function start() {
     prepareAudio();
+    var arm = document.getElementById('nyHomeArm');
+    if (arm) arm.addEventListener('click', armAudio);
+    updateTheme();
     document.addEventListener('keydown', onKey);
     timer = setInterval(tick, 100);
     tick();
